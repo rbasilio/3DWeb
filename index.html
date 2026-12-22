@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3Dweb — Editor de Sólidos</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ===== Splash de abertura: nome + versão (fecha sozinha ou com clique/tecla) ===== -->
+<div id="splash" role="status" aria-label="3Dweb abrindo">
+  <div class="splash-card">
+    <div class="splash-logo"><span class="hash">3D</span>web</div>
+    <p class="splash-sub">editor de sólidos STL</p>
+    <p class="splash-version">versão <strong id="splash-version">2.0</strong></p>
+    <span class="splash-progress" aria-hidden="true"></span>
+  </div>
+</div>
+
+<header id="topbar">
+  <div class="brand"><span class="hash">3D</span>web<small>editor de sólidos STL</small></div>
+
+  <!-- ===== Menu da topbar (aparência fica aqui, fora da sidebar) ===== -->
+  <div class="tb-group">
+    <div class="menu" id="app-menu">
+      <button id="btn-menu" class="btn menu-toggle" type="button"
+              aria-haspopup="true" aria-expanded="false" title="Menu de aparência">
+        <span class="menu-glyph">&#9776;</span> Menu <span class="menu-caret">&#9662;</span>
+      </button>
+
+      <div class="menu-dropdown" id="menu-dropdown" role="menu" hidden>
+        <button class="menu-item" id="btn-open" type="button" role="menuitem" data-menu="open-stl" title="Abrir STL (Ctrl+O)">Abrir STL</button>
+        <button class="menu-item" id="btn-load-3mf" type="button" role="menuitem" data-menu="load-3mf" title="Carregar arquivo 3MF (.3mf)">Carregar 3MF</button>
+        <button class="menu-item" type="button" role="menuitem" data-menu="import-model">Importar 3DS / OBJ / 3MF&hellip;</button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" id="btn-save-bin" type="button" role="menuitem" data-menu="save-stl" title="Salvar STL binário (Ctrl+S)">Salvar STL</button>
+        <button class="menu-item" id="btn-save-ascii" type="button" role="menuitem" data-menu="save-stl-ascii" title="Salvar STL ASCII (Ctrl+Shift+S)">Salvar STL ASCII</button>
+        <button class="menu-item" id="btn-save-3mf" type="button" role="menuitem" data-menu="save-3mf" title="Salvar 3MF com materiais e cores dos sólidos">Salvar 3MF</button>
+        <button class="menu-item" id="btn-save-3ds" type="button" role="menuitem" data-menu="save-3ds" title="Salvar 3DS com sólidos, materiais, luzes e câmeras">Salvar 3DS</button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" type="button" role="menuitem" data-menu="draw2d">Desenho 2D&hellip;</button>
+        <button class="menu-item" type="button" role="menuitem" data-menu="materials">Materiais&hellip;</button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" type="button" role="menuitem" data-menu="appearance">Cores &amp; fundo&hellip;</button>
+        <button class="menu-item" type="button" role="menuitem" data-menu="reset-appearance">Restaurar aparência padrão</button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" type="button" role="menuitem" data-menu="about">Sobre o 3Dweb</button>
+      </div>
+
+      <!-- painel flutuante de configuração de cores (aberto pelo menu) -->
+      <section class="flyout" id="panel-colors" aria-label="Cores e fundo" hidden>
+        <div class="flyout-head">
+          <h2>Cores &amp; Fundo</h2>
+          <button class="panel-close" id="btn-colors-close" type="button" title="Fechar (Esc)">&times;</button>
+        </div>
+
+        <div class="flyout-body">
+          <div class="field-group">
+            <h3>Fundo das vistas</h3>
+            <div class="color-rows">
+              <label class="color-row"><span>Superior</span><input type="color" data-bg="top"></label>
+              <label class="color-row"><span>Frontal</span><input type="color" data-bg="front"></label>
+              <label class="color-row"><span>Lateral</span><input type="color" data-bg="right"></label>
+              <label class="color-row"><span>Usuário</span><input type="color" data-bg="user"></label>
+            </div>
+            <div class="presets" id="bg-presets"></div>
+            <button class="btn small wide" id="btn-bg-all" title="Usa a cor da vista Superior em todas">Aplicar a todas as vistas</button>
+          </div>
+
+          <div class="field-group">
+            <h3>Malhas dos sólidos</h3>
+            <label class="color-row"><span>Cor padrão</span><input type="color" id="inp-mesh-default"></label>
+            <label class="color-row"><span>Arestas</span><input type="color" id="inp-wire"></label>
+            <button class="btn small wide" id="btn-mesh-all" title="Aplica a cor padrão em todos os sólidos">Aplicar cor padrão a todos</button>
+            <p class="hint">Os materiais foscos e a cor de um sólido específico ficam em <strong>Materiais&hellip;</strong>, no menu principal.</p>
+          </div>
+
+          <div class="field-group">
+            <h3>Grade &amp; realce</h3>
+            <label class="color-row"><span>Grade</span><input type="color" id="inp-grid"></label>
+            <label class="color-row"><span>Realce (seleção)</span><input type="color" id="inp-select"></label>
+          </div>
+
+          <div class="field-group">
+            <h3>Iluminação</h3>
+            <label class="slider-row">
+              <span>Ambiente</span>
+              <input type="range" id="inp-ambient" min="0" max="1.5" step="0.05">
+              <output id="out-ambient">0.65</output>
+            </label>
+            <label class="slider-row">
+              <span>Luz principal</span>
+              <input type="range" id="inp-keylight" min="0" max="2" step="0.05">
+              <output id="out-keylight">0.85</output>
+            </label>
+          </div>
+
+          <button class="btn small wide ghost" id="btn-colors-reset">Restaurar padrões</button>
+        </div>
+      </section>
+
+      <!-- painel flutuante de materiais foscos (aberto pelo menu) -->
+      <section class="flyout" id="panel-materials" aria-label="Materiais dos sólidos" hidden>
+        <div class="flyout-head">
+          <h2>Materiais</h2>
+          <button class="panel-close" id="btn-materials-close" type="button" title="Fechar (Esc)">&times;</button>
+        </div>
+
+        <div class="flyout-body">
+          <div class="material-picker" id="material-picker">
+            <div class="material-head">
+              <span>Material do sólido</span>
+              <output id="material-name" class="material-name">&mdash;</output>
+            </div>
+            <div class="material-swatches" id="material-swatches" role="group"
+                 aria-label="Materiais foscos do sólido"></div>
+            <p class="hint" id="material-target">Selecione um sólido para aplicar um material.</p>
+          </div>
+          <label class="color-row"><span>Cor personalizada</span><input type="color" id="inp-mesh-selected"></label>
+          <p class="hint">Os materiais foscos são aplicados individualmente ao sólido selecionado.</p>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <input type="file" id="file-input" accept=".stl" multiple hidden>
+  <input type="file" id="model-input" accept=".3ds,.obj,.3mf" multiple hidden>
+  <input type="file" id="three-mf-input" accept=".3mf" multiple hidden>
+
+  <!-- ===== Undo / Redo: ícones antes de Grade e Snap ===== -->
+  <div class="tb-group">
+    <button id="btn-undo" class="btn icon-btn" type="button" title="Desfazer (Ctrl+Z)" aria-label="Desfazer" disabled>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true" focusable="false">
+        <path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/>
+      </svg>
+    </button>
+    <button id="btn-redo" class="btn icon-btn" type="button" title="Refazer (Ctrl+Y)" aria-label="Refazer" disabled>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true" focusable="false">
+        <path transform="translate(24,0) scale(-1,1)" d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="tb-group">
+    <span class="tb-label">Exibição</span>
+    <select id="sel-display" class="sel" title="Modo de exibição das malhas">
+      <option value="shaded">Sólido</option>
+      <option value="wire">Aramado</option>
+      <option value="shadedwire">Sólido + aramado</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="chk-grid" checked> Grade</label>
+    <label class="chk"><input type="checkbox" id="chk-snap" checked> Snap</label>
+    <input type="number" id="inp-snap" class="num" value="1" min="0.01" step="0.5" title="Passo do snap">
+  </div>
+
+  <div class="tb-group right">
+    <button class="btn" id="btn-frame" title="Enquadrar tudo, sólidos, luzes e câmeras (F)">Enquadrar</button>
+  </div>
+</header>
+
+<main id="main">
+  <section id="viewports">
+    <canvas id="gl"></canvas>
+
+    <div class="vp-pane" data-view="top">
+      <div class="vp-head">
+        <span class="vp-title">Superior</span>
+        <span class="vp-axis">X → &nbsp; Z ↓</span>
+        <button class="vp-restore" type="button" data-restore="top" hidden
+                title="Restaurar a vista Superior" aria-label="Restaurar a vista Superior">Restaurar</button>
+        <button class="vp-render" type="button" data-render="top"
+                title="Renderizar a vista Superior (imagem limpa)" aria-label="Renderizar a vista Superior"><span class="vp-render-icon" aria-hidden="true">◉</span><span class="vp-render-text">Renderizar</span></button>
+        <button class="vp-max" type="button" data-max="top" aria-pressed="false"
+                title="Ver esta vista em tela cheia" aria-label="Tela cheia: vista Superior"><span class="vp-max-icon" aria-hidden="true">⛶</span><span class="vp-max-text">Tela cheia</span></button>
+      </div>
+      <div class="vp-body"></div>
+      <span class="vp-scale-tag" data-axis="all" hidden
+            title="Eixo da escala no arraste — TAB alterna entre todos, X, Y e Z">Escala: Todos</span>
+      <span class="vp-rotate-tag" data-axis="x" hidden
+            title="Eixo local da rotação no arraste — TAB alterna entre X e Z (vista do eixo Y)">Rotação: X</span>
+    </div>
+
+    <div class="vp-pane" data-view="front">
+      <div class="vp-head">
+        <span class="vp-title">Frontal</span>
+        <span class="vp-axis">X → &nbsp; Y ↑</span>
+        <button class="vp-restore" type="button" data-restore="front" hidden
+                title="Restaurar a vista Frontal" aria-label="Restaurar a vista Frontal">Restaurar</button>
+        <button class="vp-render" type="button" data-render="front"
+                title="Renderizar a vista Frontal (imagem limpa)" aria-label="Renderizar a vista Frontal"><span class="vp-render-icon" aria-hidden="true">◉</span><span class="vp-render-text">Renderizar</span></button>
+        <button class="vp-max" type="button" data-max="front" aria-pressed="false"
+                title="Ver esta vista em tela cheia" aria-label="Tela cheia: vista Frontal"><span class="vp-max-icon" aria-hidden="true">⛶</span><span class="vp-max-text">Tela cheia</span></button>
+      </div>
+      <div class="vp-body"></div>
+      <span class="vp-scale-tag" data-axis="all" hidden
+            title="Eixo da escala no arraste — TAB alterna entre todos, X, Y e Z">Escala: Todos</span>
+      <span class="vp-rotate-tag" data-axis="y" hidden
+            title="Eixo local da rotação no arraste — TAB alterna entre X e Y (vista do eixo Z)">Rotação: Y</span>
+    </div>
+
+    <div class="vp-pane" data-view="right">
+      <div class="vp-head">
+        <span class="vp-title">Lateral</span>
+        <span class="vp-axis">← Z &nbsp; Y ↑</span>
+        <button class="vp-restore" type="button" data-restore="right" hidden
+                title="Restaurar a vista Lateral" aria-label="Restaurar a vista Lateral">Restaurar</button>
+        <button class="vp-render" type="button" data-render="right"
+                title="Renderizar a vista Lateral (imagem limpa)" aria-label="Renderizar a vista Lateral"><span class="vp-render-icon" aria-hidden="true">◉</span><span class="vp-render-text">Renderizar</span></button>
+        <button class="vp-max" type="button" data-max="right" aria-pressed="false"
+                title="Ver esta vista em tela cheia" aria-label="Tela cheia: vista Lateral"><span class="vp-max-icon" aria-hidden="true">⛶</span><span class="vp-max-text">Tela cheia</span></button>
+      </div>
+      <div class="vp-body"></div>
+      <span class="vp-scale-tag" data-axis="all" hidden
+            title="Eixo da escala no arraste — TAB alterna entre todos, X, Y e Z">Escala: Todos</span>
+      <span class="vp-rotate-tag" data-axis="y" hidden
+            title="Eixo local da rotação no arraste — TAB alterna entre Y e Z (vista do eixo X)">Rotação: Y</span>
+    </div>
+
+    <div class="vp-pane" data-view="user">
+      <div class="vp-head">
+        <span class="vp-title">Usuário</span>
+        <span class="vp-axis">perspectiva</span>
+        <button class="vp-restore" type="button" data-restore="user" hidden
+                title="Restaurar a vista Usuário" aria-label="Restaurar a vista Usuário">Restaurar</button>
+        <button class="vp-render" type="button" data-render="user"
+                title="Renderizar a vista Usuário (imagem limpa)" aria-label="Renderizar a vista Usuário"><span class="vp-render-icon" aria-hidden="true">◉</span><span class="vp-render-text">Renderizar</span></button>
+        <button class="vp-max" type="button" data-max="user" aria-pressed="false"
+                title="Ver esta vista em tela cheia" aria-label="Tela cheia: vista Usuário"><span class="vp-max-icon" aria-hidden="true">⛶</span><span class="vp-max-text">Tela cheia</span></button>
+      </div>
+      <div class="vp-body"></div>
+      <span class="vp-scale-tag" data-axis="all" hidden
+            title="Eixo da escala no arraste — TAB alterna entre todos, X, Y e Z">Escala: Todos</span>
+      <span class="vp-rotate-tag" data-axis="y" hidden
+            title="Eixo local da rotação no arraste — TAB alterna entre X, Y e Z">Rotação: Y</span>
+    </div>
+  </section>
+
+  <aside id="sidebar">
+
+    <!-- ===================== SANFONA: OBJETOS / LUZES / CÂMERAS ===================== -->
+    <section class="accordion" id="sidebar-accordion">
+
+      <!-- ---------- OBJETOS (sub-sanfona Criar / Modificar) ---------- -->
+      <section class="acc-item open" id="panel-objects" data-acc="objects" data-open="true">
+        <h2 class="acc-head">
+          <button class="acc-toggle" type="button" aria-expanded="true" aria-controls="acc-objects-body">
+            <span class="acc-caret" aria-hidden="true"></span>
+            <span class="acc-title">Objetos</span>
+          </button>
+        </h2>
+        <div class="acc-body" id="acc-objects-body">
+          <section class="accordion acc-subaccordion" id="objects-accordion">
+
+      <!-- ---------- CRIAR (sólidos disponíveis) ---------- -->
+      <section class="acc-item open" id="panel-create" data-acc="create" data-open="true">
+        <h2 class="acc-head">
+          <button class="acc-toggle" type="button" aria-expanded="true" aria-controls="acc-create-body">
+            <span class="acc-caret" aria-hidden="true"></span>
+            <span class="acc-title">Criar</span>
+          </button>
+        </h2>
+        <div class="acc-body" id="acc-create-body">
+          <div class="shape-grid" id="shape-list"></div>
+          <p class="hint">Clique em um sólido para adicioná-lo à grade. Posição, rotação e escala ficam em
+            <strong>Modificar</strong>; materiais em <strong>Materiais&hellip;</strong> (menu) e
+            número de triângulos em <strong>Propriedades</strong>.</p>
+        </div>
+      </section>
+
+      <!-- ---------- MODIFICAR (mover / rotacionar / escala do selecionado) ---------- -->
+      <section class="acc-item" id="panel-modify" data-acc="modify" data-open="false">
+        <h2 class="acc-head">
+          <button class="acc-toggle" type="button" aria-expanded="false" aria-controls="acc-modify-body">
+            <span class="acc-caret" aria-hidden="true"></span>
+            <span class="acc-title">Modificar</span>
+            <span class="badge name-badge" id="modify-badge" title="Nenhum sólido selecionado">&mdash;</span>
+          </button>
+        </h2>
+
+        <div class="acc-body" id="acc-modify-body" hidden>
+          <p class="hint" id="modify-empty">Selecione um sólido (na grade ou na lista), uma luz
+            (na seção <strong>Luzes</strong> ou clicando numa ponta na vista) ou uma câmera
+            (na seção <strong>Câmeras</strong> ou clicando num ponto na vista) para mover, rotacionar,
+            mudar a escala ou ajustar a posição e, na luz spot, origem e destino.</p>
+
+          <div id="obj-transform" hidden>
+
+            <div class="tool-group" id="tool-picker-group">
+              <h3>Ferramenta do mouse</h3>
+              <div class="tool-picker" id="tool-picker" role="group"
+                   aria-label="Ferramenta aplicada ao arrastar o sólido selecionado">
+                <button type="button" class="tool-btn" data-tool="move" aria-pressed="true"
+                        title="Arrastar com o botão esquerdo move o sólido no plano da vista (V)">Mover</button>
+                <button type="button" class="tool-btn" data-tool="rotate" aria-pressed="false"
+                        title="Arrastar gira o sólido em torno do próprio centro no eixo local ativo; TAB alterna entre os eixos permitidos nesta vista (R)">Rotacionar</button>
+                <button type="button" class="tool-btn" data-tool="scale" aria-pressed="false"
+                        title="Arrastar muda a escala: direita/cima cresce, esquerda/baixo reduz; TAB alterna o eixo (todos/X/Y/Z) (S)">Escalar</button>
+              </div>
+              <p class="hint">Vale para o arraste do sólido <strong>selecionado</strong> em qualquer vista —
+                e, com uma luz selecionada, arrastar uma ponta na vista move a posição; na luz spot, move
+                <strong>origem</strong> ou <strong>destino</strong>. Os campos abaixo continuam servindo para valores exatos.</p>
+            </div>
+
+            <div class="tool-group" id="tool-move">
+              <h3>Mover</h3>
+              <label class="slider-row move-interval"
+                     title="Intervalo do arraste com Snap: 1 = menor, 10 = maior (proporcional ao Passo do snap)">
+                <span>Intervalo</span>
+                <input type="range" id="inp-move-interval" min="1" max="10" step="1" value="1"
+                       aria-label="Intervalo de movimento (1 menor, 10 maior)">
+                <output id="out-move-interval">1</output>
+              </label>
+              <div class="vec-row">
+                <span class="vec-label">Posição</span>
+                <input type="text" inputmode="decimal" class="v" data-prop="position" data-axis="x" title="Posição em X">
+                <input type="text" inputmode="decimal" class="v" data-prop="position" data-axis="y" title="Posição em Y">
+                <input type="text" inputmode="decimal" class="v" data-prop="position" data-axis="z" title="Posição em Z">
+              </div>
+              <p class="hint">Com a ferramenta <strong>Mover</strong> ativa, arraste o sólido na vista
+                (com Snap ele anda de passo em passo). O campo <strong>Intervalo</strong> regula esse passo,
+                de <strong>1</strong> (menor) a <strong>10</strong> (maior).</p>
+            </div>
+
+            <div class="tool-group" id="tool-rotate">
+              <h3>Rotacionar</h3>
+              <div class="vec-row">
+                <span class="vec-label">Graus°</span>
+                <input type="text" inputmode="decimal" class="v" data-prop="rotation" data-axis="x" title="Rotação em X (graus)">
+                <input type="text" inputmode="decimal" class="v" data-prop="rotation" data-axis="y" title="Rotação em Y (graus)">
+                <input type="text" inputmode="decimal" class="v" data-prop="rotation" data-axis="z" title="Rotação em Z (graus)">
+              </div>
+              <p class="hint">Valores em graus, um por eixo. Com a ferramenta <strong>Rotacionar</strong>,
+                arrastar gira o sólido em torno do próprio centro no eixo local ativo — <kbd>Tab</kbd> alterna
+                entre os eixos permitidos na vista ativa: <strong>Frontal</strong> (vista do Z) usa X/Y,
+                <strong>Lateral</strong> (vista do X) usa Y/Z, <strong>Superior</strong> (vista do Y) usa X/Z e
+                <strong>Usuário</strong> usa X/Y/Z. A etiqueta no canto da vista mostra qual está ativo.</p>
+            </div>
+
+            <div class="tool-group" id="tool-scale">
+              <h3>Mudar escala</h3>
+              <label class="text-row" title="Escala uniforme: aplica o mesmo valor em X, Y e Z">
+                <span>Escala</span>
+                <input type="text" inputmode="decimal" id="inp-obj-scale" placeholder="mista">
+              </label>
+              <label class="text-row" title="Escala no eixo X">
+                <span>Escala X</span>
+                <input type="text" inputmode="decimal" id="inp-obj-scale-x">
+              </label>
+              <label class="text-row" title="Escala no eixo Y">
+                <span>Escala Y</span>
+                <input type="text" inputmode="decimal" id="inp-obj-scale-y">
+              </label>
+              <label class="text-row" title="Escala no eixo Z">
+                <span>Escala Z</span>
+                <input type="text" inputmode="decimal" id="inp-obj-scale-z">
+              </label>
+              <p class="hint">Com a ferramenta <strong>Escalar</strong>, arrastar para a direita ou para cima
+                aumenta e para a esquerda ou para baixo reduz (fator 2 a cada 160 px). <kbd>Tab</kbd> alterna
+                o eixo alterado — <strong>Todos</strong>, X, Y ou Z — e a etiqueta no canto da vista mostra
+                qual está ativo.</p>
+            </div>
+
+            <div class="tool-group" id="tool-combine">
+              <h3>Combinar sólidos</h3>
+              <div class="btn-row">
+                <button class="btn small" id="btn-obj-attach" type="button" disabled
+                        title="Selecione dois ou mais sólidos (Ctrl+clique)">Anexar</button>
+                <button class="btn small" id="btn-obj-detach" type="button" disabled
+                        title="Separa um sólido composto">Separar</button>
+                <button class="btn small" id="btn-obj-subtract" type="button" disabled
+                        title="Selecione exatamente dois sólidos: o primeiro é a base e o segundo é subtraído dela">Subtrair</button>
+              </div>
+              <p class="hint">Com a base selecionada, <kbd>Ctrl</kbd>+clique marca mais sólidos (na vista ou na lista):
+                <strong>Anexar</strong> funde todos na base e <strong>Separar</strong> desfaz um sólido composto,
+                devolvendo cada elemento com nome e cor originais. Para <strong>Subtrair</strong>, marque exatamente
+                dois sólidos: o <strong>primeiro</strong> selecionado é a base e o <strong>segundo</strong> é a
+                ferramenta — o volume em comum é retirado da base e o segundo sólido é excluído.</p>
+            </div>
+
+            <button class="btn small wide" id="btn-obj-reset" title="Zerar posição, rotação e escala">Zerar transformação</button>
+          </div>
+
+          <!-- luz selecionada: potência e, na spot, pontas origem/destino (mesmos campos da seção Luzes) -->
+          <div id="light-transform" hidden>
+            <div class="tool-group" id="tool-light-ends">
+              <h3>Luz <span class="badge name-badge" id="modify-light-badge" title="Luz selecionada">&mdash;</span></h3>
+
+              <label class="slider-row light-power"
+                     title="Potência da luz (intensidade): 0 = apagada, 5 = máxima">
+                <span>Potência</span>
+                <input type="range" id="inp-mod-light-intensity" class="light-intensity"
+                       min="0" max="5" step="0.05" aria-label="Potência da luz">
+                <output id="out-mod-light-intensity" class="light-intensity-out">1.00</output>
+              </label>
+
+              <div class="light-end" data-light-end="origin">
+                <h3>Origem</h3>
+                <div class="vec-row">
+                  <span class="vec-label">Posição</span>
+                  <input type="text" inputmode="decimal" class="v" data-light="origin" data-field="position" data-axis="x" title="Posição da origem da luz em X">
+                  <input type="text" inputmode="decimal" class="v" data-light="origin" data-field="position" data-axis="y" title="Posição da origem da luz em Y">
+                  <input type="text" inputmode="decimal" class="v" data-light="origin" data-field="position" data-axis="z" title="Posição da origem da luz em Z">
+                </div>
+              </div>
+
+              <div class="light-end" data-light-end="target" data-spot-only>
+                <h3>Destino</h3>
+                <div class="vec-row">
+                  <span class="vec-label">Posição</span>
+                  <input type="text" inputmode="decimal" class="v" data-light="target" data-field="position" data-axis="x" title="Posição do destino da luz em X">
+                  <input type="text" inputmode="decimal" class="v" data-light="target" data-field="position" data-axis="y" title="Posição do destino da luz em Y">
+                  <input type="text" inputmode="decimal" class="v" data-light="target" data-field="position" data-axis="z" title="Posição do destino da luz em Z">
+                </div>
+              </div>
+
+              <button class="btn small wide light-sense" id="btn-mod-light-sense" type="button"
+                      aria-pressed="false" data-spot-only
+                      title="Inverte o sentido da luz (troca a ponta que emite)">Sentido: Origem → Destino</button>
+
+              <p class="hint" id="mod-light-hint">Arraste as pontas <strong>Origem</strong> e <strong>Destino</strong> direto na vista
+                (o marcador em cruz é a origem, o octaedro é o destino): a outra ponta fica parada e o vetor de
+                direção acompanha. Na luz <strong>omni</strong> só a posição (cruz) é arrastada, porque ela irradia em
+                todas as direções. O gauge <strong>Potência</strong> regula a intensidade da luz (0 apaga, 5 é o
+                máximo) e espelha o slider da seção <strong>Luzes</strong>. Com <strong>Snap</strong> ligado a
+                ponta anda de passo em passo. <kbd>Esc</kbd> limpa a seleção.</p>
+            </div>
+          </div>
+
+          <!-- câmera selecionada: posição, alvo, campo de visão e vistas -->
+          <div id="camera-transform" hidden>
+            <div class="tool-group" id="tool-camera-ends">
+              <h3>Câmera <span class="badge name-badge" id="modify-camera-badge" title="Câmera selecionada">&mdash;</span></h3>
+
+              <label class="slider-row camera-fov" title="Campo de visão vertical da câmera (graus)">
+                <span>Campo de visão</span>
+                <input type="range" id="inp-mod-camera-fov" class="camera-fov" min="10" max="120" step="1" aria-label="Campo de visão da câmera">
+                <output id="out-mod-camera-fov" class="camera-fov-out">45°</output>
+              </label>
+
+              <div class="camera-end" data-camera-end="position">
+                <h3>Posição</h3>
+                <div class="vec-row">
+                  <span class="vec-label">X / Y / Z</span>
+                  <input type="text" inputmode="decimal" class="v" data-camera="position" data-field="position" data-axis="x" title="Posição da câmera em X">
+                  <input type="text" inputmode="decimal" class="v" data-camera="position" data-field="position" data-axis="y" title="Posição da câmera em Y">
+                  <input type="text" inputmode="decimal" class="v" data-camera="position" data-field="position" data-axis="z" title="Posição da câmera em Z">
+                </div>
+              </div>
+
+              <div class="camera-end" data-camera-end="target">
+                <h3>Alvo <small>(ponto visto)</small></h3>
+                <div class="vec-row">
+                  <span class="vec-label">X / Y / Z</span>
+                  <input type="text" inputmode="decimal" class="v" data-camera="target" data-field="position" data-axis="x" title="Ponto visto pela câmera em X">
+                  <input type="text" inputmode="decimal" class="v" data-camera="target" data-field="position" data-axis="y" title="Ponto visto pela câmera em Y">
+                  <input type="text" inputmode="decimal" class="v" data-camera="target" data-field="position" data-axis="z" title="Ponto visto pela câmera em Z">
+                </div>
+              </div>
+
+              <div class="field-group camera-views">
+                <h3>Exibir na vista</h3>
+                <div class="btn-row camera-view-buttons">
+                  <button class="btn small camera-view-btn" type="button" data-camera-view="top" aria-pressed="false">Superior</button>
+                  <button class="btn small camera-view-btn" type="button" data-camera-view="front" aria-pressed="false">Frontal</button>
+                  <button class="btn small camera-view-btn" type="button" data-camera-view="right" aria-pressed="false">Lateral</button>
+                  <button class="btn small camera-view-btn" type="button" data-camera-view="user" aria-pressed="false">Usuário</button>
+                </div>
+                <button class="btn small wide ghost camera-view-reset" type="button" disabled>Restaurar vistas originais</button>
+              </div>
+
+              <p class="hint" id="mod-camera-hint">Arraste os pontos <strong>Posição</strong> (cruz) e <strong>Alvo</strong> (octaedro)
+                direto na vista: o outro ponto fica parado e, se a câmera estiver exibida em alguma vista, ela acompanha ao vivo.
+                Os campos X/Y/Z e o <strong>campo de visão</strong> espelham a seção <strong>Câmeras</strong>. Com
+                <strong>Snap</strong> ligado o ponto anda de passo em passo. <kbd>Esc</kbd> limpa a seleção.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+          </section>
+        </div>
+      </section>
+
+      <!-- ---------- LUZES (spot / omni) ---------- -->
+      <section class="acc-item" id="panel-lights" data-acc="lights" data-open="false" aria-label="Luzes">
+        <h2 class="acc-head">
+          <button class="acc-toggle" type="button" aria-expanded="false" aria-controls="acc-lights-body">
+            <span class="acc-caret" aria-hidden="true"></span>
+            <span class="acc-title">Luzes</span>
+            <span class="badge" id="light-count">0</span>
+          </button>
+        </h2>
+
+        <div class="acc-body" id="acc-lights-body" hidden>
+          <div class="light-picker">
+            <div class="btn-row light-actions">
+              <button class="btn small primary" id="btn-light-add" type="button"
+                      title="Cria uma nova luz spot na cena">Nova luz</button>
+              <button class="btn small" id="btn-light-omni-add" type="button"
+                      title="Cria uma nova luz omni (irradia em todas as direções)">Nova omni</button>
+              <button class="btn small danger" id="btn-light-remove" type="button"
+                      title="Exclui a luz selecionada" disabled>Excluir</button>
+            </div>
+            <ul class="light-list" id="light-list" aria-label="Luzes da cena"></ul>
+            <p class="hint" id="light-target">Nenhuma luz. Clique em <strong>Nova luz</strong> ou <strong>Nova omni</strong>.</p>
+          </div>
+
+          <div id="light-editor" hidden>
+            <label class="text-row"><span>Nome</span><input type="text" id="inp-light-name" autocomplete="off"></label>
+            <label class="color-row"><span>Cor da luz</span><input type="color" id="inp-light-color"></label>
+
+            <label class="slider-row" title="Intensidade da luz">
+              <span>Intensidade</span>
+              <input type="range" id="inp-light-intensity" class="light-intensity" min="0" max="5" step="0.05">
+              <output id="out-light-intensity" class="light-intensity-out">1.00</output>
+            </label>
+            <label class="slider-row" title="Abertura do cone da luz (graus)" data-spot-only>
+              <span>Ângulo</span>
+              <input type="range" id="inp-light-angle" min="5" max="80" step="1">
+              <output id="out-light-angle">35°</output>
+            </label>
+            <label class="slider-row" title="Suavidade da borda do cone (0 = dura, 1 = suave)" data-spot-only>
+              <span>Penumbra</span>
+              <input type="range" id="inp-light-penumbra" min="0" max="1" step="0.05">
+              <output id="out-light-penumbra">0.35</output>
+            </label>
+            <div class="field-group light-end" data-light-end="origin">
+              <h3>Origem</h3>
+              <div class="vec-row">
+                <span class="vec-label">Posição</span>
+                <input type="text" inputmode="decimal" class="v" data-light="origin" data-field="position" data-axis="x" title="Posição da origem em X">
+                <input type="text" inputmode="decimal" class="v" data-light="origin" data-field="position" data-axis="y" title="Posição da origem em Y">
+                <input type="text" inputmode="decimal" class="v" data-light="origin" data-field="position" data-axis="z" title="Posição da origem em Z">
+              </div>
+              <div class="vec-row" data-spot-only>
+                <span class="vec-label">Direção</span>
+                <input type="text" inputmode="decimal" class="v" data-light="origin" data-field="direction" data-axis="x" title="Vetor de direção (eixo origem → destino) em X">
+                <input type="text" inputmode="decimal" class="v" data-light="origin" data-field="direction" data-axis="y" title="Vetor de direção (eixo origem → destino) em Y">
+                <input type="text" inputmode="decimal" class="v" data-light="origin" data-field="direction" data-axis="z" title="Vetor de direção (eixo origem → destino) em Z">
+              </div>
+              <button class="btn small wide light-sense" id="btn-light-sense-origin" type="button"
+                      data-light-sense="origin" aria-pressed="false" data-spot-only
+                      title="Inverte o sentido da luz (troca a ponta que emite)">Sentido: Origem → Destino</button>
+            </div>
+
+            <div class="field-group light-end" data-light-end="target" data-spot-only>
+              <h3>Destino</h3>
+              <div class="vec-row">
+                <span class="vec-label">Posição</span>
+                <input type="text" inputmode="decimal" class="v" data-light="target" data-field="position" data-axis="x" title="Posição do destino em X">
+                <input type="text" inputmode="decimal" class="v" data-light="target" data-field="position" data-axis="y" title="Posição do destino em Y">
+                <input type="text" inputmode="decimal" class="v" data-light="target" data-field="position" data-axis="z" title="Posição do destino em Z">
+              </div>
+              <div class="vec-row">
+                <span class="vec-label">Direção</span>
+                <input type="text" inputmode="decimal" class="v" data-light="target" data-field="direction" data-axis="x" title="Vetor de direção (eixo origem → destino) em X">
+                <input type="text" inputmode="decimal" class="v" data-light="target" data-field="direction" data-axis="y" title="Vetor de direção (eixo origem → destino) em Y">
+                <input type="text" inputmode="decimal" class="v" data-light="target" data-field="direction" data-axis="z" title="Vetor de direção (eixo origem → destino) em Z">
+              </div>
+              <button class="btn small wide light-sense" id="btn-light-sense-target" type="button"
+                      data-light-sense="target" aria-pressed="false"
+                      title="Inverte o sentido da luz (troca a ponta que emite)">Sentido: Origem → Destino</button>
+            </div>
+
+            <p class="hint" id="light-editor-hint">A luz spot sai da ponta indicada pelo <strong>sentido</strong> e aponta para a outra
+              ponta; a luz omni irradia em todas as direções a partir da posição. Em cada ponta dá para alterar a posição,
+              o vetor de direção (X/Y/Z) e o sentido. A cor padrão é branca e as luzes projetam sombras nos sólidos da cena.</p>
+          </div>
+        </div>
+      </section>
+      <!-- ---------- CÂMERAS ---------- -->
+      <section class="acc-item" id="panel-cameras" data-acc="cameras" data-open="false" aria-label="Câmeras">
+        <h2 class="acc-head">
+          <button class="acc-toggle" type="button" aria-expanded="false" aria-controls="acc-cameras-body">
+            <span class="acc-caret" aria-hidden="true"></span>
+            <span class="acc-title">Câmeras</span>
+            <span class="badge" id="camera-count">0</span>
+          </button>
+        </h2>
+
+        <div class="acc-body" id="acc-cameras-body" hidden>
+          <div class="camera-picker">
+            <div class="btn-row camera-actions">
+              <button class="btn small primary" id="btn-camera-add" type="button"
+                      title="Cria uma nova câmera na cena">Nova câmera</button>
+              <button class="btn small danger" id="btn-camera-remove" type="button"
+                      title="Exclui a câmera selecionada" disabled>Excluir</button>
+            </div>
+            <ul class="camera-list" id="camera-list" aria-label="Câmeras da cena"></ul>
+            <p class="hint" id="camera-target">Nenhuma câmera. Clique em <strong>Nova câmera</strong>.</p>
+          </div>
+
+          <div id="camera-editor" hidden>
+            <label class="text-row"><span>Nome</span><input type="text" id="inp-camera-name" autocomplete="off"></label>
+
+            <label class="slider-row" title="Campo de visão vertical da câmera (graus)">
+              <span>Campo de visão</span>
+              <input type="range" id="inp-camera-fov" class="camera-fov" min="10" max="120" step="1">
+              <output id="out-camera-fov" class="camera-fov-out">45°</output>
+            </label>
+
+            <div class="field-group camera-end" data-camera-end="position">
+              <h3>Posição <small>(de onde a câmera olha)</small></h3>
+              <div class="vec-row">
+                <span class="vec-label">X / Y / Z</span>
+                <input type="text" inputmode="decimal" class="v" data-camera="position" data-field="position" data-axis="x" title="Posição da câmera em X">
+                <input type="text" inputmode="decimal" class="v" data-camera="position" data-field="position" data-axis="y" title="Posição da câmera em Y">
+                <input type="text" inputmode="decimal" class="v" data-camera="position" data-field="position" data-axis="z" title="Posição da câmera em Z">
+              </div>
+            </div>
+
+            <div class="field-group camera-end" data-camera-end="target">
+              <h3>Alvo <small>(ponto para onde ela vê)</small></h3>
+              <div class="vec-row">
+                <span class="vec-label">X / Y / Z</span>
+                <input type="text" inputmode="decimal" class="v" data-camera="target" data-field="position" data-axis="x" title="Ponto visto pela câmera em X">
+                <input type="text" inputmode="decimal" class="v" data-camera="target" data-field="position" data-axis="y" title="Ponto visto pela câmera em Y">
+                <input type="text" inputmode="decimal" class="v" data-camera="target" data-field="position" data-axis="z" title="Ponto visto pela câmera em Z">
+              </div>
+            </div>
+
+            <div class="field-group camera-views">
+              <h3>Exibir na vista</h3>
+              <div class="btn-row camera-view-buttons">
+                <button class="btn small camera-view-btn" type="button" data-camera-view="top" aria-pressed="false">Superior</button>
+                <button class="btn small camera-view-btn" type="button" data-camera-view="front" aria-pressed="false">Frontal</button>
+                <button class="btn small camera-view-btn" type="button" data-camera-view="right" aria-pressed="false">Lateral</button>
+                <button class="btn small camera-view-btn" type="button" data-camera-view="user" aria-pressed="false">Usuário</button>
+              </div>
+              <button class="btn small wide ghost camera-view-reset" id="btn-camera-view-reset" type="button" disabled
+                      title="Devolve as vistas originais desta câmera">Restaurar vistas originais</button>
+              <p class="hint">Escolha uma das 4 janelas para <strong>substituir a vista pela vista da câmera</strong>:
+                clique no botão ativo para devolver a vista original. Cada janela exibe uma câmera por vez.</p>
+            </div>
+
+            <p class="hint" id="camera-editor-hint">A câmera olha da <strong>Posição</strong> para o <strong>Alvo</strong>.
+              Altere as coordenadas X/Y/Z ou arraste os marcadores direto na vista (cruz = posição, octaedro = alvo):
+              o outro ponto fica parado. O <strong>campo de visão</strong> regula a abertura da lente (10°–120°).</p>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ===== PROPRIEDADES (aparecem ao clicar num objeto) ===== -->
+    <section class="panel" id="panel-props" hidden>
+      <h2>Propriedades <span class="badge name-badge" id="obj-badge">&mdash;</span></h2>
+      <div id="obj-editor">
+        <label class="text-row"><span>Nome</span><input type="text" id="inp-obj-name"></label>
+        <div class="prop-material-row">
+          <span>Material</span>
+          <output id="prop-material-name" class="prop-material-name">&mdash;</output>
+          <button class="btn small" id="btn-obj-materials" type="button"
+                  title="Abrir a paleta de materiais no menu principal">Escolher&hellip;</button>
+        </div>
+        <div class="prop-meta">
+          <span>Dimensões</span><output id="obj-dims">&mdash;</output>
+        </div>
+        <label class="slider-row tess-row"
+               title="Número de triângulos que compõem as faces do sólido (48 a 1600)">
+          <span>Triângulos</span>
+          <input type="range" id="inp-obj-tris" min="48" max="1600" step="1"
+                 aria-label="Número de triângulos das faces">
+          <output id="obj-tris">&mdash;</output>
+        </label>
+        <p class="hint" id="tess-hint" hidden>
+          Malha importada (STL/OBJ/3DS/3MF): a contagem de triângulos vem do arquivo e não pode ser alterada.
+        </p>
+        <div class="btn-row">
+          <button class="btn small" id="btn-obj-duplicate" title="Duplicar (Ctrl+D)">Duplicar</button>
+          <button class="btn small danger" id="btn-obj-delete" title="Excluir (Del)">Excluir</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== LISTA DE SÓLIDOS ===== -->
+    <section class="panel grow">
+      <h2>Sólidos <span id="obj-count" class="badge">0</span></h2>
+      <ul id="obj-list" class="obj-list"></ul>
+    </section>
+
+  </aside>
+</main>
+
+<footer id="statusbar">
+  <span id="status-msg">Pronto.</span>
+  <span id="status-stats">0 sólidos · 0 triângulos</span>
+  <span id="status-hint">Esq: selecionar/ferramenta · Ctrl+clique: somar seleção · Dir: orbitar/pan · Roda: zoom · V/R/S: mover/girar/escala · Tab (escalar/rotacionar): eixo · Ctrl+Z: desfazer · Ctrl+Y: refazer · F: enquadrar · Del: excluir</span>
+</footer>
+
+<div id="toast"></div>
+
+<!-- ===== Módulo 2D (desenho de perfil + extrusão), aberto pelo menu principal ===== -->
+<div id="draw2d-overlay" role="dialog" aria-modal="true" aria-labelledby="draw2d-title" hidden>
+  <section id="draw2d-dialog">
+    <header class="draw2d-head">
+      <h2 id="draw2d-title">Desenho 2D <small>perfil + extrusão</small></h2>
+      <span class="draw2d-tool-label" id="draw2d-tool-label">Ferramenta: Reta</span>
+      <button class="panel-close" id="btn-draw2d-close" type="button" title="Fechar (Esc)">&times;</button>
+    </header>
+
+    <div class="draw2d-toolbar">
+      <div class="tool-picker" id="draw2d-tools" role="group" aria-label="Ferramentas 2D">
+        <button class="tool-btn" type="button" data-draw-tool="line" aria-pressed="true" title="Desenhar reta">Reta</button>
+        <button class="tool-btn" type="button" data-draw-tool="square" aria-pressed="false" title="Desenhar quadrado">Quadrado</button>
+        <button class="tool-btn" type="button" data-draw-tool="circle" aria-pressed="false" title="Desenhar círculo">Círculo</button>
+        <button class="tool-btn" type="button" data-draw-tool="arc" aria-pressed="false" title="Desenhar arco (parte de círculo)">Arco</button>
+        <button class="tool-btn" type="button" data-draw-tool="move" aria-pressed="false" title="Mover a forma inteira">Mover forma</button>
+        <button class="tool-btn" type="button" data-draw-tool="vertex" aria-pressed="false" title="Mover vértice">Mover vértice</button>
+        <button class="tool-btn" type="button" data-draw-tool="erase" aria-pressed="false" title="Apagar segmento">Apagar segmento</button>
+      </div>
+      <div class="draw2d-fields">
+        <label class="draw2d-field" title="Altura da extrusão (eixo Y)">
+          <span>Altura</span>
+          <input type="text" inputmode="decimal" id="draw2d-height" value="10" autocomplete="off">
+        </label>
+        <label class="draw2d-field" title="Espessura das paredes geradas por segmentos abertos">
+          <span>Espessura</span>
+          <input type="text" inputmode="decimal" id="draw2d-thickness" value="1" autocomplete="off">
+        </label>
+      </div>
+      <div class="draw2d-actions">
+        <button class="btn small" id="btn-draw2d-clear" type="button" title="Apaga todo o desenho">Limpar</button>
+        <button class="btn small primary" id="btn-draw2d-extrude" type="button" title="Gera o sólido 3D a partir do desenho">Extrudar</button>
+      </div>
+    </div>
+
+    <div class="draw2d-stage" id="draw2d-stage">
+      <canvas id="draw2d-canvas" aria-label="Área de desenho 2D"></canvas>
+    </div>
+
+    <footer class="draw2d-foot">
+      <span id="draw2d-status"></span>
+      <span id="draw2d-info"></span>
+    </footer>
+  </section>
+</div>
+
+<!-- ===== Preview de renderização de uma vista (aberto pelo botão Renderizar) ===== -->
+<div id="render-overlay" role="dialog" aria-modal="true" aria-labelledby="render-title" hidden>
+  <section id="render-dialog">
+    <header class="render-head">
+      <h2 id="render-title">Render</h2>
+      <span class="render-meta" id="render-meta"></span>
+      <button class="panel-close" id="btn-render-close" type="button" title="Fechar (Esc)">&times;</button>
+    </header>
+    <div class="render-stage" id="render-stage">
+      <img id="render-image" alt="Renderização da vista">
+    </div>
+    <footer class="render-foot">
+      <span class="hint" id="render-hint">Foto da cena: faces sólidas iluminadas com sombra projetada pela luz principal (na vista Usuário, piso só com a sombra de contato), bordas suavizadas e cena enquadrada na vista — sem grade, eixos, arestas ou realce.</span>
+      <button class="btn small primary" id="btn-render-save" type="button">Salvar PNG</button>
+    </footer>
+  </section>
+</div>
+
+<script src="js/vendor/three.min.js"></script>
+<script src="js/version.js"></script>
+<script src="js/stl-io.js"></script>
+<script src="js/model-io.js"></script>
+<script src="js/primitives.js"></script>
+<script src="js/materials.js"></script>
+<script src="js/lights.js"></script>
+<script src="js/cameras.js"></script>
+<script src="js/csg.js"></script>
+<script src="js/store.js"></script>
+<script src="js/viewport.js"></script>
+<script src="js/draw2d.js"></script>
+<script src="js/render.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
