@@ -69,7 +69,8 @@
     moveInterval: 1,
     editTool: 'move',
     scaleAxis: 'all',
-    rotateAxis: 'y'
+    rotateAxis: 'y',
+    language: 'pt'
   };
 
   function cloneSettings(src) {
@@ -93,8 +94,14 @@
       moveInterval: normalizeMoveInterval(src.moveInterval),
       editTool: Store.EDIT_TOOLS.indexOf(src.editTool) >= 0 ? src.editTool : 'move',
       scaleAxis: Store.SCALE_AXES.indexOf(src.scaleAxis) >= 0 ? src.scaleAxis : 'all',
-      rotateAxis: Store.ROTATE_AXES.indexOf(src.rotateAxis) >= 0 ? src.rotateAxis : 'y'
+      rotateAxis: Store.ROTATE_AXES.indexOf(src.rotateAxis) >= 0 ? src.rotateAxis : 'y',
+      language: normalizeLanguage(src.language)
     };
+  }
+
+  /** Idioma da interface ('pt' | 'en'; qualquer outro valor cai no padrão). */
+  function normalizeLanguage(value) {
+    return String(value || '').toLowerCase() === 'en' ? 'en' : 'pt';
   }
 
   /* ------------------------------------------------------------------ */
@@ -196,6 +203,7 @@
     if (Store.EDIT_TOOLS.indexOf(data.editTool) >= 0) { merged.editTool = data.editTool; }
     if (Store.SCALE_AXES.indexOf(data.scaleAxis) >= 0) { merged.scaleAxis = data.scaleAxis; }
     if (Store.ROTATE_AXES.indexOf(data.rotateAxis) >= 0) { merged.rotateAxis = data.rotateAxis; }
+    if (typeof data.language === 'string') { merged.language = normalizeLanguage(data.language); }
 
     Store.settings = merged;
     return true;
@@ -356,8 +364,15 @@
 
 
   Store.resetSettings = function () {
+    // "Restaurar padrões" mexe só na aparência: o idioma escolhido continua
+    var language = Store.settings.language;
     Store.settings = cloneSettings(Store.DEFAULTS);
-    try { global.localStorage.removeItem(STORAGE_KEY); } catch (e) { /* ignorado */ }
+    Store.settings.language = language;
+    try {
+      global.localStorage.removeItem(STORAGE_KEY);
+      // o idioma escolhido continua valendo e volta para o armazenamento
+      if (Store.settings.language !== Store.DEFAULTS.language) { Store.saveSettings(); }
+    } catch (e) { /* ignorado */ }
     Store.applySettings();
     Store.emit('settings-changed', { key: '*', value: Store.settings });
   };

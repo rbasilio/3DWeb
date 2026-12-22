@@ -24,22 +24,26 @@ Atualizar a cada mudança relevante de arquitetura, comando ou convenção.
      **Criar** e **Modificar**), **Luzes** e **Câmeras**;
   7. criar **câmeras** (como as luzes), editar **posição** e **ponto visto (alvo)**
      e **substituir uma das quatro vistas pela vista da câmera**.
-- **Estado atual:** funcional (v2.0) — 4 vistas, STL ASCII/binário, importação
+- **Estado atual:** funcional (v2.1) — 4 vistas, STL ASCII/binário, importação
   de modelos **3DS (3D Studio), OBJ e 3MF**, **exportação 3MF com materiais**
   (cor + nome por sólido em `<basematerials>`) e **exportação 3DS com materiais,
   luzes spot/omni e câmeras**, edição básica, painel de aparência persistido,
   **módulo 2D** (desenho de perfil + extrusão para sólido), luzes spot/omni com
   sombra, **câmeras de cena** (posição/alvo/FOV e vista substituída), catálogo
-  de 10 sólidos com **cilindro** e **toro** e **subtração booleana de sólidos**
-  (`A − B` por BSP, primeiro sólido selecionado menos o segundo).
-- **Versão:** atual **2.0** — fonte única em `Dweb.VERSION` (`js/version.js`),
-  espelhada em `package.json` (`2.0.0`) e exibida na splash de abertura e no
+  de 10 sólidos com **cilindro** e **toro**, **subtração booleana de sólidos**
+  (`A − B` por BSP, primeiro sólido selecionado menos o segundo) e **idioma da
+  interface em pt-BR ou inglês** (`js/i18n.js` + seletor `#sel-language`).
+- **Versão:** atual **2.1** — fonte única em `Dweb.VERSION` (`js/version.js`),
+  espelhada em `package.json` (`2.1.0`) e exibida na splash de abertura e no
   menu *Sobre*. **Regra de deploy:** a cada novo deploy somar **+0.1**
-  (1.9 → 2.0 → 2.1 …).
+  (2.0 → 2.1 → 2.2 …).
 - **Nome:** **3Dweb** (grafia exata; nunca `#Dweb`). Identificadores internos mantêm
   o prefixo `Dweb` por compatibilidade: namespace global `Dweb` (`Dweb.Store`,
   `Dweb.UI`, ...) e a chave de persistência `dweb.settings.v1`.
 - **Idioma:** interface e documentação em **pt-BR**; código/identificadores em inglês.
+  A interface pode ser exibida em **inglês** pelo seletor `#sel-language` da topbar
+  (ver *Idioma da interface (pt-BR / en)* adiante) — o código-fonte continua em
+  pt-BR e o dicionário traduz na hora.
 - **Controle de versão:** repositório **git** inicializado em 22/12/2026 (branch
   `main`), com `.gitignore` próprio (`tests/out/` fica de fora). A máquina de
   desenvolvimento não tinha git instalado: usa-se o **PortableGit** em
@@ -147,6 +151,7 @@ clássicos em ordem, expondo um único namespace global `Dweb` (`Dweb.Store`,
 ├── js/
 │   ├── vendor/three.min.js  # Three.js r128 (build UMD, local, sem CDN)
 │   ├── version.js           # Dweb.VERSION    versão exibida (deploy +0.1)
+│   ├── i18n.js              # Dweb.I18N       idioma da interface (pt-BR / en): dicionário + aplicação no DOM
 │   ├── stl-io.js            # Dweb.STLIO      parser + exportador STL
 │   ├── model-io.js          # Dweb.ModelIO    parsers 3DS/OBJ/3MF (ZIP+XML, basematerials) + exportadores 3MF/3DS
 │   ├── primitives.js        # Dweb.Primitives geometrias básicas
@@ -165,6 +170,7 @@ clássicos em ordem, expondo um único namespace global `Dweb` (`Dweb.Store`,
 │   ├── tess-test.js         # testes da tesselação das primitivas (Node puro)
 │   ├── model-test.js        # testes dos parsers 3DS/OBJ/3MF e das exportações 3MF/3DS (Node puro)
 │   ├── csg-test.js          # testes da subtração booleana (volumes, contornos, matrizes e casos-limite; Node puro)
+│   ├── i18n-test.js         # testes do dicionário pt → en e da ligação do módulo na interface (Node puro)
 │   ├── cdp-lib.js           # cliente CDP mínimo (WebSocket nativo do Node)
 │   ├── browser-test.js      # teste de integração no navegador real
 │   └── out/                 # screenshots gerados pelos testes (ignorado no git)
@@ -175,7 +181,7 @@ clássicos em ordem, expondo um único namespace global `Dweb` (`Dweb.Store`,
 ```
 
 Ordem de carregamento em `index.html`:
-`three` → `version` → `stl-io` → `model-io` → `primitives` → `materials` → `lights` → `cameras` → `csg` → `store` → `viewport` → `draw2d` → `render` → `ui` → `app`.
+`three` → `version` → `i18n` → `stl-io` → `model-io` → `primitives` → `materials` → `lights` → `cameras` → `csg` → `store` → `viewport` → `draw2d` → `render` → `ui` → `app`.
 
 ### Renderização (decisão central)
 
@@ -719,10 +725,11 @@ propriedades e da lista:
 │   │       ├── #obj-transform  (oculto sem seleção)
 │   │       │   ├── #tool-picker-group "Ferramenta do mouse"
 │   │       │   │      #tool-picker > .tool-btn[data-tool=move|rotate|scale]
-│   │       │   ├── #tool-move    "Mover"      intervalo 1–10 + posição X/Y/Z
-│   │       │   ├── #tool-rotate  "Rotacionar" graus X/Y/Z
-│   │       │   ├── #tool-scale   "Mudar escala" uniforme + X/Y/Z
-│   │       │   ├── #tool-combine "Combinar sólidos" Anexar / Separar
+│   │       │   ├── #modify-accordion (.acc-subaccordion das subfunções)
+│   │       │   │   ├── #tool-move    [data-acc=move]    "Mover"      intervalo 1–10 + posição X/Y/Z
+│   │       │   │   ├── #tool-rotate  [data-acc=rotate]  "Rotacionar" graus X/Y/Z
+│   │       │   │   ├── #tool-scale   [data-acc=scale]   "Mudar escala" uniforme + X/Y/Z
+│   │       │   │   └── #tool-combine [data-acc=combine] "Combinar sólidos" Anexar / Separar / Subtrair
 │   │       │   └── #btn-obj-reset "Zerar transformação"
 │   │       ├── #light-transform   luz selecionada (Potência, Origem/Destino; oculto sem luz)
 │   │       └── #camera-transform  câmera selecionada (FOV, Posição/Alvo, Exibir na vista; oculto sem câmera)
@@ -736,12 +743,26 @@ propriedades e da lista:
 
 - **Sanfona de uma seção por vez em cada nível.** Cada item é `section.acc-item`
   com `data-acc` (`objects`/`lights`/`cameras` nos externos; `create`/`modify`
-  nos internos), `data-open`, classe `.open` e um `button.acc-toggle`
+  nos internos; `move`/`rotate`/`scale`/`combine` nas subfunções do *Modificar*),
+  `data-open`, classe `.open` e um `button.acc-toggle`
   (`aria-expanded` + `aria-controls`) com a seta `.acc-caret`. O corpo é
   `.acc-body` e a visibilidade usa o atributo `hidden`.
   `setAccordion(name, open)` (exposto como `Dweb.UI.setAccordion`) abre o item
   pedido e fecha os demais do mesmo nível; abrir `create`/`modify` mantém/abre
-  *Objetos*; clicar no cabeçalho aberto recolhe a seção.
+  *Objetos*; abrir uma subfunção (`move`…`combine`) mantém/abre
+  *Objetos > Modificar*; clicar no cabeçalho aberto recolhe a seção.
+- **Sub-sanfona do *Modificar* (`#modify-accordion`):** os quatro grupos
+  `#tool-move`, `#tool-rotate`, `#tool-scale` e `#tool-combine` são itens
+  `section.acc-item.tool-group` (cada um com `h3.acc-head` + `button.acc-toggle`
+  e `div.acc-body`), então **só os parâmetros da subfunção escolhida ficam
+  abertos** — `Combinar sólidos` (botões Anexar/Separar/Subtrair) é uma
+  subfunção como as outras. O `#tool-picker` (*Ferramenta do mouse*) e o botão
+  `#btn-obj-reset` ficam fora da sub-sanfona, sempre visíveis.
+  `syncTool()` → `syncModifySub(tool)` deixa aberto o grupo da ferramenta ativa
+  (`data-active-tool` continua espelhado em `#obj-transform`); clicar no
+  cabeçalho de *Mover* / *Rotacionar* / *Mudar escala* também escolhe a
+  ferramenta do mouse (`App.setEditTool`), e *Combinar sólidos* abre os botões
+  sem trocar a ferramenta.
 - Estado inicial: **Objetos** e **Criar** abertos; *Modificar*, *Luzes* e
   *Câmeras* fechados. Selecionar um sólido **não** mexe na sanfona (criar vários
   sólidos seguidos não fecha o *Criar*); o cabeçalho do *Modificar* mostra o nome
@@ -1040,6 +1061,49 @@ da fusão.
   `--mono` e a barra `.splash-progress` animada); `prefers-reduced-motion`
   desliga as animações e o fade.
 
+### Idioma da interface (pt-BR / en)
+
+- **Módulo `js/i18n.js` (`Dweb.I18N`)**, carregado logo depois de `js/version.js`
+  (antes de todos os módulos que montam texto). Idiomas: `I18N.LANGS` — `pt`
+  (padrão, `htmlLang: 'pt-BR'`) e `en` (`'en'`).
+- **Dicionário `TABLE`**: pares `[pt, en]` agrupados por área (menu, vistas,
+  cores, materiais, sidebar, luzes, câmeras, propriedades, status, render,
+  primitivas, desenho 2D, rótulos do histórico, mensagens do `ui.js`/`app.js`,
+  erros de leitura/gravação). Entradas com `{nome}` são **modelos**: casam com o
+  texto inteiro (`^…$`) e os trechos variáveis são reconhecidos e traduzidos
+  quando forem termos da interface (ex.: a vista `Superior` → `Top` dentro de
+  `Vista Superior substituída …`). O teste `tests/i18n-test.js` exige: nenhum
+  termo repetido, nenhuma tradução igual ao original e nenhuma tradução que
+  colida com um termo pt (evita tradução em loop no `MutationObserver`).
+- **`I18N.t(texto, vars)`**: traduz uma string pt-BR do código para o idioma
+  ativo (`vars` substitui `{nome}` depois de traduzir). Em `pt` devolve a string
+  original. Usado por `renderShapes()` (`Adicionar {sólido} à cena`) e pelo
+  `updateInfo()` do módulo 2D.
+- **`I18N.html(chave)` / `HTML_KEYS`**: frases com `<strong>`/`<kbd>` no meio.
+  O HTML estático usa `data-i18n-html="chave"` (`#panel-create .hint`,
+  `#modify-empty`, dicas de `#tool-picker-group`/`#tool-move`/`#tool-rotate`/
+  `#tool-scale`/`#tool-combine`, `#mod-camera-hint`, dica de *Exibir na vista*,
+  `#camera-editor-hint` e a dica do painel de cores); o JS usa `I18N.html()` para
+  as dicas de luz (`LIGHT_HINT_KEYS`/`MOD_HINT_KEYS` em `js/ui.js`).
+- **Aplicação no DOM** (`I18N.setLanguage(lang)`): em `en` percorre o `body`
+  traduzindo **nós de texto** e os atributos `title`, `aria-label`, `placeholder`
+  e `alt` (mais o `document.title` e `html[lang]`), guardando o original para
+  voltar em `pt` (`restoreAll()`). Um **`MutationObserver`** (ligado por
+  `I18N.start()`) traduz o que o app escrever depois — listas, status, toasts,
+  títulos de botões —, então o JS continua escrevendo em pt-BR sem alterações.
+- **Persistência:** `Store.settings.language` (`Store.DEFAULTS.language = 'pt'`,
+  validado por `normalizeLanguage`), com `#sel-language` na topbar
+  (`bindLanguage()` em `js/ui.js` → `Store.setSetting('language', …)`).
+  `App.init()` chama `I18N.start(Store.settings.language)` antes de `UI.init()`;
+  o evento `settings-changed` com `key === 'language'` cai em
+  `applyLanguage()` (`js/app.js`), que aplica o idioma e reescreve os textos
+  montados pelo app (`UI.refresh()`, `syncCameraViews()`, `syncMaxButtons()`,
+  etiquetas de eixo das vistas e `Draw2D.setTool`). `Store.resetSettings()` (botão
+  *Restaurar padrões*) preserva o idioma.
+- **Limitações conhecidas:** nomes de sólidos/luzes/câmeras são **dados** (não são
+  traduzidos, salvo quando coincidem com um termo do dicionário); números e
+  medidas continuam formatados em `pt-BR` (`toLocaleString('pt-BR')`).
+
 ---
 
 ## 5. Formatos de arquivo — STL, OBJ, 3DS e 3MF
@@ -1186,6 +1250,7 @@ não é necessário `npm install`).
 | Testes do conversor STL | `npm run test:stl` |
 | Testes da tesselação | `npm run test:tess` |
 | Testes dos parsers 3DS/OBJ/3MF | `npm run test:model` |
+| Testes do idioma (pt/en) | `npm run test:i18n` |
 | Teste de integração no navegador | `npm run test:browser` |
 | Todos os testes | `npm test` |
 | Servir localmente | `python -m http.server 8080` |
@@ -1632,6 +1697,7 @@ target `page` aparecer (preferindo `about:blank`) e fecha o navegador via CDP
 | 21/12/2026 | **Seleção mantém a cor do material e ganha contorno amarelo**: `Store.SELECTION_COLOR = '#ffb020'` volta a ser o padrão de `settings.accentColor` (controle *Realce (seleção)* / `#inp-select`); `applySolidDisplayColor` sempre aplica `solid.color` à malha; `Store.refreshHighlight` mostra `solid.highlight` apenas no sólido selecionado com a cor de destaque e mantém as arestas normais; `buildHighlight` volta a nascer amarelo/invisível; `tests/browser-test.js` atualizado em `[1c]`/`[4]`/`[4b]`/`[12g2]` (cor real preservada ao selecionar/desselecionar, contorno amarelo visível e ausente ao desselecionar, arestas não amarelas); suíte completa passou (`npm test`, **682 OK / 0 FAIL**, browser **442 OK**); `memory/dev.md` atualizado (recursos, modelo de dados, cobertura, ADR 040 e histórico) |
 | 21/12/2026 | **Deploy 1.7 (seleção mantém a cor do material + contorno amarelo)**: versão **1.6 → 1.7** (regra +0.1) em `js/version.js` (`Dweb.VERSION`), `package.json` (`1.7.0`), `index.html` (`#splash-version`), fallbacks de `js/app.js`/`js/ui.js`, constante `VERSION` e rótulos/regexes do bloco `[1]` de `tests/browser-test.js` e docs; suíte completa passou (`npm test`, **0 FAIL**, **682 OK**, browser **442 OK**); publicação via **SFTP** em `base.pro.br:/var/www/html/3DWeb` (**24 arquivos** de runtime, `UPLOAD_OK count=24 size_mismatch=0 bytes=1286601`, `FILES_OK=true mismatches=0 total=24` por SHA-256 local x remoto; credencial lida do FileZilla apenas em memória e artefatos temporários removidos); produção conferida com cache-buster: **HTTP 301 → HTTPS 200**, **24/24 URLs de runtime HTTP 200**, splash **1.7**, `package.json` **1.7.0**, `Dweb.VERSION` **1.7**, fallbacks **1.7** em `js/app.js`/`js/ui.js`, splash fallback **1.7** no `index.html`, `#inp-select` no `index.html`, `Store.SELECTION_COLOR = '#ffb020'`/`accentColor` padrão/`solid.mesh.material.color.set(solid.color)`/`solid.highlight.visible = Store.isSelected(solid.id)` em `js/store.js` |
 | 21/12/2026 | **Deploy 1.9 (sidebar em sanfona: Objetos > Criar/Modificar, Luzes e Câmeras)**: versão **1.8 → 1.9** (regra +0.1) em `js/version.js` (`Dweb.VERSION`), `package.json` (`1.9.0`), `index.html` (`#splash-version`), fallbacks de `js/app.js`/`js/ui.js`, constante `VERSION` e rótulos/regexes do bloco `[1]` de `tests/browser-test.js` e docs; suíte completa passou (`npm test`, **0 FAIL**, **685 OK**, browser **445 OK**); publicação via **SFTP** em `base.pro.br:/var/www/html/3DWeb` (**24 arquivos** de runtime, `UPLOAD_OK count=24 size_mismatch=0 bytes=1287514`, `FILES_OK=true mismatches=0 total=24` por SHA-256 local x remoto; credencial lida do FileZilla apenas em memória e artefatos temporários removidos); produção conferida com cache-buster: **HTTP 301 → HTTPS 200**, **24/24 URLs de runtime HTTP 200**, splash **1.9**, `package.json` **1.9.0**, `Dweb.VERSION` **1.9**, fallbacks **1.9** em `js/app.js`/`js/ui.js`, splash fallback **1.9** no `index.html`, `#panel-objects`/`#objects-accordion` no `index.html`, `accSubItems`/`setAccordionItem` em `js/ui.js`, `.acc-subaccordion` em `css/style.css` e `Store.SELECTION_COLOR = '#ffb020'` em `js/store.js` |
+| 22/12/2026 | **Sub-sanfona do Modificar + idioma da interface (pt-BR / en), versão 2.1**: `#modify-accordion` (`.acc-subaccordion`) com as subfunções `#tool-move`/`#tool-rotate`/`#tool-scale`/`#tool-combine` como itens de sanfona — **só os parâmetros da subfunção escolhida ficam abertos** (`setAccordion` ganhou o nível `move…combine`, `syncModifySub(tool)` em `syncTool()`, clicar no cabeçalho de Mover/Rotacionar/Mudar escala escolhe a ferramenta, Combinar sólidos abre sem trocar a ferramenta, `#tool-picker` e `#btn-obj-reset` seguem fora); CSS `#modify-accordion` substituiu a barra por `data-active-tool`; **`js/i18n.js` (`Dweb.I18N`)** com dicionário `TABLE` pt → en (termos, modelos `{nome}` e `HTML_KEYS` para as frases com `<strong>`/`<kbd>`), `I18N.t()/html()/setLanguage()/start()`, tradução de nós de texto e de `title`/`aria-label`/`placeholder`/`alt` + `MutationObserver` para o que o app escreve depois e `restoreAll()` ao voltar para `pt`; `data-i18n-html` em 11 blocos do `index.html`; `#sel-language` na topbar; `Store.settings.language` (`DEFAULTS.language = 'pt'`, `normalizeLanguage`, preservado em `resetSettings`); `I18N.start()` em `App.init()` e `applyLanguage()` no evento `settings-changed`; `renderShapes()` e `updateInfo()` do 2D montando texto via `I18N.t`; `tests/i18n-test.js` (**29 OK**) incluído em `npm test` e bloco `[13b]` no `tests/browser-test.js` (9 OK: sub-sanfona + troca de idioma e volta); suíte completa **723 OK / 0 FAIL** (browser **454 OK**); versão **2.0 → 2.1** em `js/version.js`, `package.json` (`2.1.0`), `index.html`, fallbacks de `js/app.js`/`js/ui.js` e bloco `[1]` do browser-test (deploy ainda **não** feito) |
 | 22/12/2026 | **Deploy 2.0 (republicação do estado 1.9 com bump de versão)**: o SHA-256 dos 24 arquivos de runtime local x produção estava **idêntico** (nada funcional pendente), então o deploy seguiu só a regra **+0.1**: versão **1.9 → 2.0** em `js/version.js` (`Dweb.VERSION`), `package.json` (`2.0.0`), `index.html` (`#splash-version`), fallbacks de `js/app.js`/`js/ui.js`, constante `VERSION` e rótulos/regexes do bloco `[1]` de `tests/browser-test.js` e docs; suíte completa passou (`npm test`, **0 FAIL**, **685 OK**); publicação via **SFTP** (`paramiko`, credencial lida do `sitemanager.xml` do FileZilla apenas em memória, script e log temporários removidos) em `base.pro.br:/var/www/html/3DWeb` (**24 arquivos** de runtime, `UPLOAD_OK count=24 size_mismatch=0 bytes=1287514`, `FILES_OK=true mismatches=0 total=24` por SHA-256 local x remoto); produção conferida com cache-buster: **HTTP 301 → HTTPS 200**, **24/24 URLs de runtime HTTP 200** com SHA-256 igual ao local, splash **2.0**, `package.json` **2.0.0**, `Dweb.VERSION` **2.0**, fallbacks **2.0** em `js/app.js`/`js/ui.js` e no `index.html` |
 
 

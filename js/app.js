@@ -51,6 +51,8 @@
     canvas = document.getElementById('gl');
 
     Store.loadSettings();
+    // idioma salvo (pt-BR / en) antes de montar a interface
+    if (Dweb.I18N) { Dweb.I18N.start(Store.settings.language); }
 
     renderer = new THREE.WebGLRenderer({
       canvas: canvas,
@@ -783,6 +785,23 @@
   /* ------------------------------------------------------------------ */
 
   /**
+   * Troca o idioma da interface (seletor da topbar → Store.settings.language):
+   * aplica o dicionário no DOM e reescreve os textos que o app monta.
+   * @param {'pt'|'en'} language
+   */
+  function applyLanguage(language) {
+    if (!Dweb.I18N) { return; }
+    Dweb.I18N.setLanguage(language);
+    if (UI && UI.refresh) { UI.refresh(); }
+    syncCameraViews();
+    syncMaxButtons();
+    viewports.forEach(function (vp) { vp.updateRotateTag(); });
+    // rótulo/status do módulo 2D (o texto é montado em js/draw2d.js)
+    if (Draw2D && Draw2D.setTool && Draw2D.getTool) { Draw2D.setTool(Draw2D.getTool()); }
+    App.redraw();
+  }
+
+  /**
    * Cursor da ferramenta Escalar: acompanha o eixo ativo (X/Y/Z) projetado em
    * cada vista. A orientação da câmera as vistas atualizam sozinhas
    * (`updateCamera` -> `updateScaleCursor`); aqui ficam os eventos do Store
@@ -796,7 +815,10 @@
       });
       syncRotateAxisAttr();
     };
-    Store.on('settings-changed', refresh);
+    Store.on('settings-changed', function (info) {
+      refresh();
+      if (info && info.key === 'language') { applyLanguage(info.value); }
+    });
     Store.on('selection-changed', refresh);
     Store.on('transform-changed', refresh);
     Store.on('camera-views-changed', function () {
@@ -1323,7 +1345,7 @@
     var splash = document.getElementById('splash');
     if (!splash) { return null; }
     var out = splash.querySelector('#splash-version');
-    if (out) { out.textContent = Dweb.VERSION || '2.0'; }
+    if (out) { out.textContent = Dweb.VERSION || '2.1'; }
     return splash;
   }
 

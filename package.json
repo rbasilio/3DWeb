@@ -1,14 +1,15 @@
 {
   "name": "3dweb",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "3Dweb — editor web de solidos com 4 vistas (estilo 3D Studio)",
   "scripts": {
-    "test": "node tests/stl-test.js && node tests/tess-test.js && node tests/model-test.js && node tests/csg-test.js && node tests/browser-test.js",
+    "test": "node tests/stl-test.js && node tests/tess-test.js && node tests/model-test.js && node tests/csg-test.js && node tests/i18n-test.js && node tests/browser-test.js",
     "test:stl": "node tests/stl-test.js",
     "test:tess": "node tests/tess-test.js",
     "test:model": "node tests/model-test.js",
     "test:csg": "node tests/csg-test.js",
+    "test:i18n": "node tests/i18n-test.js",
     "test:browser": "node tests/browser-test.js"
   },
   "keywords": ["stl", "webgl", "three", "cad", "3d-studio"],

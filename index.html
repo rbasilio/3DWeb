@@ -13,7 +13,7 @@
   <div class="splash-card">
     <div class="splash-logo"><span class="hash">3D</span>web</div>
     <p class="splash-sub">editor de sólidos STL</p>
-    <p class="splash-version">versão <strong id="splash-version">2.0</strong></p>
+    <p class="splash-version">versão <strong id="splash-version">2.1</strong></p>
     <span class="splash-progress" aria-hidden="true"></span>
   </div>
 </div>
@@ -73,7 +73,7 @@
             <label class="color-row"><span>Cor padrão</span><input type="color" id="inp-mesh-default"></label>
             <label class="color-row"><span>Arestas</span><input type="color" id="inp-wire"></label>
             <button class="btn small wide" id="btn-mesh-all" title="Aplica a cor padrão em todos os sólidos">Aplicar cor padrão a todos</button>
-            <p class="hint">Os materiais foscos e a cor de um sólido específico ficam em <strong>Materiais&hellip;</strong>, no menu principal.</p>
+            <p class="hint" data-i18n-html="colors.hint">Os materiais foscos e a cor de um sólido específico ficam em <strong>Materiais&hellip;</strong>, no menu principal.</p>
           </div>
 
           <div class="field-group">
@@ -153,6 +153,15 @@
     <label class="chk"><input type="checkbox" id="chk-grid" checked> Grade</label>
     <label class="chk"><input type="checkbox" id="chk-snap" checked> Snap</label>
     <input type="number" id="inp-snap" class="num" value="1" min="0.01" step="0.5" title="Passo do snap">
+  </div>
+
+  <!-- ===== Idioma da interface (pt-BR / en), persistido em Store.settings.language ===== -->
+  <div class="tb-group">
+    <span class="tb-label">Idioma</span>
+    <select id="sel-language" class="sel" title="Idioma da interface" aria-label="Idioma da interface">
+      <option value="pt">Português</option>
+      <option value="en">English</option>
+    </select>
   </div>
 
   <div class="tb-group right">
@@ -263,7 +272,7 @@
         </h2>
         <div class="acc-body" id="acc-create-body">
           <div class="shape-grid" id="shape-list"></div>
-          <p class="hint">Clique em um sólido para adicioná-lo à grade. Posição, rotação e escala ficam em
+          <p class="hint" data-i18n-html="create.hint">Clique em um sólido para adicioná-lo à grade. Posição, rotação e escala ficam em
             <strong>Modificar</strong>; materiais em <strong>Materiais&hellip;</strong> (menu) e
             número de triângulos em <strong>Propriedades</strong>.</p>
         </div>
@@ -280,7 +289,7 @@
         </h2>
 
         <div class="acc-body" id="acc-modify-body" hidden>
-          <p class="hint" id="modify-empty">Selecione um sólido (na grade ou na lista), uma luz
+          <p class="hint" id="modify-empty" data-i18n-html="modify.empty">Selecione um sólido (na grade ou na lista), uma luz
             (na seção <strong>Luzes</strong> ou clicando numa ponta na vista) ou uma câmera
             (na seção <strong>Câmeras</strong> ou clicando num ponto na vista) para mover, rotacionar,
             mudar a escala ou ajustar a posição e, na luz spot, origem e destino.</p>
@@ -298,13 +307,22 @@
                 <button type="button" class="tool-btn" data-tool="scale" aria-pressed="false"
                         title="Arrastar muda a escala: direita/cima cresce, esquerda/baixo reduz; TAB alterna o eixo (todos/X/Y/Z) (S)">Escalar</button>
               </div>
-              <p class="hint">Vale para o arraste do sólido <strong>selecionado</strong> em qualquer vista —
+              <p class="hint" data-i18n-html="tool.hint.picker">Vale para o arraste do sólido <strong>selecionado</strong> em qualquer vista —
                 e, com uma luz selecionada, arrastar uma ponta na vista move a posição; na luz spot, move
                 <strong>origem</strong> ou <strong>destino</strong>. Os campos abaixo continuam servindo para valores exatos.</p>
             </div>
 
-            <div class="tool-group" id="tool-move">
-              <h3>Mover</h3>
+            <!-- sub-sanfona das subfunções: só os parâmetros da escolhida ficam abertos -->
+            <section class="accordion acc-subaccordion" id="modify-accordion">
+
+            <section class="acc-item tool-group open" id="tool-move" data-acc="move" data-open="true">
+              <h3 class="acc-head">
+                <button class="acc-toggle" type="button" aria-expanded="true" aria-controls="tool-move-body">
+                  <span class="acc-caret" aria-hidden="true"></span>
+                  <span class="acc-title">Mover</span>
+                </button>
+              </h3>
+              <div class="acc-body" id="tool-move-body">
               <label class="slider-row move-interval"
                      title="Intervalo do arraste com Snap: 1 = menor, 10 = maior (proporcional ao Passo do snap)">
                 <span>Intervalo</span>
@@ -318,28 +336,42 @@
                 <input type="text" inputmode="decimal" class="v" data-prop="position" data-axis="y" title="Posição em Y">
                 <input type="text" inputmode="decimal" class="v" data-prop="position" data-axis="z" title="Posição em Z">
               </div>
-              <p class="hint">Com a ferramenta <strong>Mover</strong> ativa, arraste o sólido na vista
+              <p class="hint" data-i18n-html="tool.hint.move">Com a ferramenta <strong>Mover</strong> ativa, arraste o sólido na vista
                 (com Snap ele anda de passo em passo). O campo <strong>Intervalo</strong> regula esse passo,
                 de <strong>1</strong> (menor) a <strong>10</strong> (maior).</p>
-            </div>
+              </div>
+            </section>
 
-            <div class="tool-group" id="tool-rotate">
-              <h3>Rotacionar</h3>
+            <section class="acc-item tool-group" id="tool-rotate" data-acc="rotate" data-open="false">
+              <h3 class="acc-head">
+                <button class="acc-toggle" type="button" aria-expanded="false" aria-controls="tool-rotate-body">
+                  <span class="acc-caret" aria-hidden="true"></span>
+                  <span class="acc-title">Rotacionar</span>
+                </button>
+              </h3>
+              <div class="acc-body" id="tool-rotate-body" hidden>
               <div class="vec-row">
                 <span class="vec-label">Graus°</span>
                 <input type="text" inputmode="decimal" class="v" data-prop="rotation" data-axis="x" title="Rotação em X (graus)">
                 <input type="text" inputmode="decimal" class="v" data-prop="rotation" data-axis="y" title="Rotação em Y (graus)">
                 <input type="text" inputmode="decimal" class="v" data-prop="rotation" data-axis="z" title="Rotação em Z (graus)">
               </div>
-              <p class="hint">Valores em graus, um por eixo. Com a ferramenta <strong>Rotacionar</strong>,
+              <p class="hint" data-i18n-html="tool.hint.rotate">Valores em graus, um por eixo. Com a ferramenta <strong>Rotacionar</strong>,
                 arrastar gira o sólido em torno do próprio centro no eixo local ativo — <kbd>Tab</kbd> alterna
                 entre os eixos permitidos na vista ativa: <strong>Frontal</strong> (vista do Z) usa X/Y,
                 <strong>Lateral</strong> (vista do X) usa Y/Z, <strong>Superior</strong> (vista do Y) usa X/Z e
                 <strong>Usuário</strong> usa X/Y/Z. A etiqueta no canto da vista mostra qual está ativo.</p>
-            </div>
+              </div>
+            </section>
 
-            <div class="tool-group" id="tool-scale">
-              <h3>Mudar escala</h3>
+            <section class="acc-item tool-group" id="tool-scale" data-acc="scale" data-open="false">
+              <h3 class="acc-head">
+                <button class="acc-toggle" type="button" aria-expanded="false" aria-controls="tool-scale-body">
+                  <span class="acc-caret" aria-hidden="true"></span>
+                  <span class="acc-title">Mudar escala</span>
+                </button>
+              </h3>
+              <div class="acc-body" id="tool-scale-body" hidden>
               <label class="text-row" title="Escala uniforme: aplica o mesmo valor em X, Y e Z">
                 <span>Escala</span>
                 <input type="text" inputmode="decimal" id="inp-obj-scale" placeholder="mista">
@@ -356,14 +388,21 @@
                 <span>Escala Z</span>
                 <input type="text" inputmode="decimal" id="inp-obj-scale-z">
               </label>
-              <p class="hint">Com a ferramenta <strong>Escalar</strong>, arrastar para a direita ou para cima
+              <p class="hint" data-i18n-html="tool.hint.scale">Com a ferramenta <strong>Escalar</strong>, arrastar para a direita ou para cima
                 aumenta e para a esquerda ou para baixo reduz (fator 2 a cada 160 px). <kbd>Tab</kbd> alterna
                 o eixo alterado — <strong>Todos</strong>, X, Y ou Z — e a etiqueta no canto da vista mostra
                 qual está ativo.</p>
-            </div>
+              </div>
+            </section>
 
-            <div class="tool-group" id="tool-combine">
-              <h3>Combinar sólidos</h3>
+            <section class="acc-item tool-group" id="tool-combine" data-acc="combine" data-open="false">
+              <h3 class="acc-head">
+                <button class="acc-toggle" type="button" aria-expanded="false" aria-controls="tool-combine-body">
+                  <span class="acc-caret" aria-hidden="true"></span>
+                  <span class="acc-title">Combinar sólidos</span>
+                </button>
+              </h3>
+              <div class="acc-body" id="tool-combine-body" hidden>
               <div class="btn-row">
                 <button class="btn small" id="btn-obj-attach" type="button" disabled
                         title="Selecione dois ou mais sólidos (Ctrl+clique)">Anexar</button>
@@ -372,12 +411,15 @@
                 <button class="btn small" id="btn-obj-subtract" type="button" disabled
                         title="Selecione exatamente dois sólidos: o primeiro é a base e o segundo é subtraído dela">Subtrair</button>
               </div>
-              <p class="hint">Com a base selecionada, <kbd>Ctrl</kbd>+clique marca mais sólidos (na vista ou na lista):
+              <p class="hint" data-i18n-html="tool.hint.combine">Com a base selecionada, <kbd>Ctrl</kbd>+clique marca mais sólidos (na vista ou na lista):
                 <strong>Anexar</strong> funde todos na base e <strong>Separar</strong> desfaz um sólido composto,
                 devolvendo cada elemento com nome e cor originais. Para <strong>Subtrair</strong>, marque exatamente
                 dois sólidos: o <strong>primeiro</strong> selecionado é a base e o <strong>segundo</strong> é a
                 ferramenta — o volume em comum é retirado da base e o segundo sólido é excluído.</p>
-            </div>
+              </div>
+            </section>
+
+            </section>
 
             <button class="btn small wide" id="btn-obj-reset" title="Zerar posição, rotação e escala">Zerar transformação</button>
           </div>
@@ -470,7 +512,7 @@
                 <button class="btn small wide ghost camera-view-reset" type="button" disabled>Restaurar vistas originais</button>
               </div>
 
-              <p class="hint" id="mod-camera-hint">Arraste os pontos <strong>Posição</strong> (cruz) e <strong>Alvo</strong> (octaedro)
+              <p class="hint" id="mod-camera-hint" data-i18n-html="modify.hint.camera">Arraste os pontos <strong>Posição</strong> (cruz) e <strong>Alvo</strong> (octaedro)
                 direto na vista: o outro ponto fica parado e, se a câmera estiver exibida em alguma vista, ela acompanha ao vivo.
                 Os campos X/Y/Z e o <strong>campo de visão</strong> espelham a seção <strong>Câmeras</strong>. Com
                 <strong>Snap</strong> ligado o ponto anda de passo em passo. <kbd>Esc</kbd> limpa a seleção.</p>
@@ -630,11 +672,11 @@
               </div>
               <button class="btn small wide ghost camera-view-reset" id="btn-camera-view-reset" type="button" disabled
                       title="Devolve as vistas originais desta câmera">Restaurar vistas originais</button>
-              <p class="hint">Escolha uma das 4 janelas para <strong>substituir a vista pela vista da câmera</strong>:
+              <p class="hint" data-i18n-html="camera.views.hint">Escolha uma das 4 janelas para <strong>substituir a vista pela vista da câmera</strong>:
                 clique no botão ativo para devolver a vista original. Cada janela exibe uma câmera por vez.</p>
             </div>
 
-            <p class="hint" id="camera-editor-hint">A câmera olha da <strong>Posição</strong> para o <strong>Alvo</strong>.
+            <p class="hint" id="camera-editor-hint" data-i18n-html="camera.hint">A câmera olha da <strong>Posição</strong> para o <strong>Alvo</strong>.
               Altere as coordenadas X/Y/Z ou arraste os marcadores direto na vista (cruz = posição, octaedro = alvo):
               o outro ponto fica parado. O <strong>campo de visão</strong> regula a abertura da lente (10°–120°).</p>
           </div>
@@ -756,6 +798,7 @@
 
 <script src="js/vendor/three.min.js"></script>
 <script src="js/version.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/stl-io.js"></script>
 <script src="js/model-io.js"></script>
 <script src="js/primitives.js"></script>

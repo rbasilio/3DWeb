@@ -11,6 +11,7 @@
 
   var Dweb = global.Dweb = global.Dweb || {};
   var Store = Dweb.Store;
+  var I18N = Dweb.I18N;
 
   var Draw2D = {};
 
@@ -1491,16 +1492,21 @@
   function updateInfo() {
     if (!el.info) { return; }
     var analysis = analyzeSketch();
-    var text = sketch.vertices.length + ' vértices · ' + sketch.segments.length + ' segmentos';
+    var parts = [I18N.t('{v} vértices · {s} segmentos', {
+      v: sketch.vertices.length,
+      s: sketch.segments.length
+    })];
     if (analysis.loops.length) {
-      text += ' · ' + analysis.loops.length + ' contorno' + (analysis.loops.length > 1 ? 's' : '') +
-        ' fechado' + (analysis.loops.length > 1 ? 's' : '');
+      parts.push(analysis.loops.length > 1
+        ? I18N.t('{n} contornos fechados', { n: analysis.loops.length })
+        : I18N.t('{n} contorno fechado', { n: analysis.loops.length }));
     }
     if (analysis.openSegments.length) {
-      text += ' · ' + analysis.openSegments.length + ' segmento' +
-        (analysis.openSegments.length > 1 ? 's abertos' : ' aberto');
+      parts.push(analysis.openSegments.length > 1
+        ? I18N.t('{n} segmentos abertos', { n: analysis.openSegments.length })
+        : I18N.t('{n} segmento aberto', { n: analysis.openSegments.length }));
     }
-    el.info.textContent = text;
+    el.info.textContent = parts.join(' · ');
   }
 
   function bindToolbar() {

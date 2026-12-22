@@ -8,5 +8,5 @@
   'use strict';
 
   var Dweb = global.Dweb = global.Dweb || {};
-  Dweb.VERSION = '2.0';
+  Dweb.VERSION = '2.1';
 })(window);

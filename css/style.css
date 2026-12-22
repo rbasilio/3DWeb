@@ -725,14 +725,35 @@ input[type=color]::-webkit-color-swatch { border: none; border-radius: 2px; }
 }
 .tool-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(78,168,255,.45); }
 
-/* o grupo da ferramenta ativa ganha uma barra de destaque */
-#obj-transform[data-active-tool="move"] #tool-move,
-#obj-transform[data-active-tool="rotate"] #tool-rotate,
-#obj-transform[data-active-tool="scale"] #tool-scale {
-  margin-left: -7px;
-  padding-left: 5px;
-  border-left: 2px solid var(--accent);
+/* sub-sanfona das subfunções do Modificar (Mover / Rotacionar / Mudar escala /
+   Combinar sólidos): só os parâmetros da subfunção escolhida ficam abertos */
+#modify-accordion {
+  margin: 0 0 8px;
+  border-bottom: 0;
 }
+#modify-accordion > .acc-item { background: transparent; }
+#modify-accordion > .acc-item + .acc-item {
+  border-top: 1px dashed var(--line);
+}
+#modify-accordion > .acc-item.tool-group { margin: 0; padding-top: 0; }
+#modify-accordion > .acc-item > .acc-head { margin: 0; }
+#modify-accordion > .acc-item > .acc-head::before { content: none; }
+#modify-accordion > .acc-item > .acc-head > .acc-toggle {
+  padding: 6px 8px;
+  font-size: 10px;
+  background: transparent;
+  color: var(--txt-dim);
+}
+#modify-accordion > .acc-item > .acc-head > .acc-toggle:hover {
+  background: linear-gradient(#232b36, #1c222b);
+  color: #e2eaf4;
+}
+#modify-accordion > .acc-item.open > .acc-head > .acc-toggle {
+  color: var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+  padding-left: 11px;
+}
+#modify-accordion > .acc-item > .acc-body { padding: 2px 0 8px 10px; }
 
 #tool-move .move-interval {
   grid-template-columns: 62px 1fr 30px;

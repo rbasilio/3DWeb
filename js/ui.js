@@ -9,6 +9,7 @@
   var Store = Dweb.Store;
   var Primitives = Dweb.Primitives;
   var Materials = Dweb.Materials;
+  var I18N = Dweb.I18N;
   var UI = {};
 
   var app = null;
@@ -20,7 +21,11 @@
   /** Texto da etiqueta de eixo da escala (canto da vista, ferramenta Escalar). */
   var SCALE_AXIS_TAGS = { all: 'Todos', x: 'X', y: 'Y', z: 'Z' };
 
-  var ABOUT_TEXT = '3Dweb v' + (Dweb.VERSION || '2.0')
+  /** Subfunções do painel Modificar (sub-sanfona) e as que viram ferramenta do mouse. */
+  var MODIFY_SUBS = ['move', 'rotate', 'scale', 'combine'];
+  var MODIFY_TOOLS = ['move', 'rotate', 'scale'];
+
+  var ABOUT_TEXT = '3Dweb v' + (Dweb.VERSION || '2.1')
     + ' · editor de sólidos STL · Three.js r128';
 
   function $(id) { return document.getElementById(id); }
@@ -122,6 +127,8 @@
       btnColorsReset: $('btn-colors-reset'),
       accItems: qsa('#sidebar-accordion > .acc-item'),
       accSubItems: qsa('#objects-accordion > .acc-item'),
+      modifySubItems: qsa('#modify-accordion > .acc-item'),
+      selLanguage: $('sel-language'),
       accObjects: $('panel-objects'),
       accCreate: $('panel-create'),
       accModify: $('panel-modify'),
@@ -169,6 +176,7 @@
     bindCreate();
     bindDisplay();
     bindHistory();
+    bindLanguage();
     bindMenu();
     bindColors();
     bindLights();
@@ -214,14 +222,23 @@
 
   /**
    * Abre um item da sanfona e fecha os demais do mesmo nível.
-   * Itens externos: objects / lights / cameras; internos: create / modify
-   * (abrir um interno mantém a seção externa Objetos aberta).
-   * @param {'objects'|'lights'|'cameras'|'create'|'modify'} name
+   * Itens externos: objects / lights / cameras; internos: create / modify;
+   * subfunções do Modificar: move / rotate / scale / combine (abrir uma
+   * mantém Objetos > Modificar aberto e fecha as outras subfunções).
+   * @param {'objects'|'lights'|'cameras'|'create'|'modify'|'move'|'rotate'|'scale'|'combine'} name
    * @param {boolean} open
    */
   function setAccordion(name, open) {
     var inner = name === 'create' || name === 'modify';
-    var items = inner ? (el.accSubItems || []) : (el.accItems || []);
+    var deep = MODIFY_SUBS.indexOf(name) >= 0;
+    var items = deep
+      ? (el.modifySubItems || [])
+      : (inner ? (el.accSubItems || []) : (el.accItems || []));
+
+    if (deep && open) {
+      // a subfunção vive dentro de Objetos > Modificar
+      setAccordion('modify', true);
+    }
 
     if (inner && open) {
       (el.accItems || []).forEach(function (item) {
@@ -242,6 +259,35 @@
         var isOpen = item.getAttribute('data-open') === 'true';
         setAccordion(item.getAttribute('data-acc'), !isOpen);
       });
+    });
+
+    // subfunções do Modificar: abrir Mover/Rotacionar/Escalar também escolhe a
+    // ferramenta do mouse; Combinar sólidos só abre os próprios botões
+    (el.modifySubItems || []).forEach(function (item) {
+      var toggle = item.querySelector('.acc-toggle');
+      if (!toggle) { return; }
+      toggle.addEventListener('click', function () {
+        var name = item.getAttribute('data-acc');
+        var open = item.getAttribute('data-open') !== 'true';
+        setAccordion(name, open);
+        if (!open || MODIFY_TOOLS.indexOf(name) < 0) { return; }
+        if (Store.settings.editTool === name) { return; }
+        if (app && app.setEditTool) { app.setEditTool(name); }
+        else { Store.setEditTool(name); }
+      });
+    });
+  }
+
+  /**
+   * Deixa aberta só a subfunção do Modificar correspondente à ferramenta do
+   * mouse (Mover / Rotacionar / Mudar escala); Combinar sólidos fecha.
+   * @param {'move'|'rotate'|'scale'} tool
+   */
+  function syncModifySub(tool) {
+    var items = el.modifySubItems || [];
+    if (!items.length || MODIFY_TOOLS.indexOf(tool) < 0) { return; }
+    items.forEach(function (item) {
+      setAccordionItem(item, item.getAttribute('data-acc') === tool);
     });
   }
 
@@ -306,7 +352,8 @@
     if (el.threeMfInput) { el.threeMfInput.click(); }
   }
 
-  function bindCreate() {
+  /** Lista de sólidos do painel Criar, com os rótulos no idioma ativo. */
+  function renderShapes() {
     if (!el.shapeList) { return; }
 
     var shapes = Primitives.SHAPES || [];
@@ -317,10 +364,20 @@
       button.type = 'button';
       button.className = 'btn shape-btn';
       button.setAttribute('data-kind', shape.kind);
-      button.textContent = shape.label;
-      button.title = 'Adicionar ' + shape.label.toLowerCase() + ' à cena';
-      button.addEventListener('click', function () { app.addPrimitive(shape.kind); });
+      var label = I18N.t(shape.label);
+      button.textContent = label;
+      button.title = I18N.t('Adicionar {sólido} à cena', { 'sólido': label.toLowerCase() });
       el.shapeList.appendChild(button);
+    });
+  }
+
+  function bindCreate() {
+    if (!el.shapeList) { return; }
+    renderShapes();
+    el.shapeList.addEventListener('click', function (ev) {
+      var button = ev.target && ev.target.closest ? ev.target.closest('.shape-btn') : null;
+      if (!button) { return; }
+      app.addPrimitive(button.getAttribute('data-kind'));
     });
   }
 
@@ -359,6 +416,21 @@
     }
 
     el.btnFrame.addEventListener('click', function () { app.frameAll(); });
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Idioma da interface (pt-BR / en)                                   */
+  /* ------------------------------------------------------------------ */
+
+  /**
+   * Seletor de idioma da topbar: grava em `Store.settings.language` e deixa
+   * o app (js/app.js) aplicar o idioma e reescrever os textos dinâmicos.
+   */
+  function bindLanguage() {
+    if (!el.selLanguage) { return; }
+    el.selLanguage.addEventListener('change', function () {
+      Store.setSetting('language', el.selLanguage.value);
+    });
   }
 
   /* ------------------------------------------------------------------ */
@@ -643,22 +715,12 @@
     return light && light.type === 'omni' ? 'omni' : 'spot';
   }
 
-  /** Textos de ajuda do editor de luz (spot x omni) nos painéis Luzes e Modificar. */
-  var LIGHT_HINT_SPOT = 'A luz spot sai da ponta indicada pelo <strong>sentido</strong> e aponta para a outra '
-    + 'ponta; a luz omni irradia em todas as direções a partir da posição. Em cada ponta dá para alterar a posição, '
-    + 'o vetor de direção (X/Y/Z) e o sentido. A cor padrão é branca e as luzes projetam sombras nos sólidos da cena.';
-  var LIGHT_HINT_OMNI = 'A luz <strong>omni</strong> irradia em todas as direções a partir da posição (X/Y/Z): '
-    + 'não tem destino, direção, ângulo nem penumbra. A cor padrão é branca e a luz projeta sombras nos sólidos da cena.';
-  var MOD_HINT_SPOT = 'Arraste as pontas <strong>Origem</strong> e <strong>Destino</strong> direto na vista '
-    + '(o marcador em cruz é a origem, o octaedro é o destino): a outra ponta fica parada e o vetor de '
-    + 'direção acompanha. O gauge <strong>Potência</strong> regula a intensidade da luz (0 apaga, 5 é o '
-    + 'máximo) e espelha o slider do painel <strong>Luzes</strong>. Com <strong>Snap</strong> ligado a '
-    + 'ponta anda de passo em passo. <kbd>Esc</kbd> limpa a seleção.';
-  var MOD_HINT_OMNI = 'A luz <strong>omni</strong> irradia em todas as direções a partir da posição: arraste a '
-    + 'cruz direto na vista para mover a luz (a luz spot tem também o octaedro de destino). O gauge '
-    + '<strong>Potência</strong> regula a intensidade (0 apaga, 5 é o máximo) e espelha o slider do painel '
-    + '<strong>Luzes</strong>. Com <strong>Snap</strong> ligado a posição anda de passo em passo. '
-    + '<kbd>Esc</kbd> limpa a seleção.';
+  /**
+   * Chaves (js/i18n.js → HTML_KEYS) dos textos de ajuda do editor de luz nos
+   * painéis Luzes e Modificar — spot e omni, no idioma ativo.
+   */
+  var LIGHT_HINT_KEYS = { spot: 'modify.hint.light.spot', omni: 'modify.hint.light.omni' };
+  var MOD_HINT_KEYS = { spot: 'modify.hint.spot', omni: 'modify.hint.omni' };
 
   /** Lê os três campos de direção de uma ponta (null se algum for inválido). */
   function lightDirectionInputs(end) {
@@ -892,8 +954,12 @@
     (el.lightOriginTitles || []).forEach(function (node) {
       node.textContent = omni ? 'Posição' : 'Origem';
     });
-    if (el.lightEditorHint) { el.lightEditorHint.innerHTML = omni ? LIGHT_HINT_OMNI : LIGHT_HINT_SPOT; }
-    if (el.modLightHint) { el.modLightHint.innerHTML = omni ? MOD_HINT_OMNI : MOD_HINT_SPOT; }
+    if (el.lightEditorHint) {
+      el.lightEditorHint.innerHTML = I18N.html(LIGHT_HINT_KEYS[kind]);
+    }
+    if (el.modLightHint) {
+      el.modLightHint.innerHTML = I18N.html(MOD_HINT_KEYS[kind]);
+    }
     if (!light) { return; }
 
     if (el.inpLightName) { el.inpLightName.value = light.name; }
@@ -1472,6 +1538,8 @@
     });
 
     if (el.objTransform) { el.objTransform.setAttribute('data-active-tool', tool); }
+    // só os parâmetros da subfunção escolhida ficam abertos no painel Modificar
+    syncModifySub(tool);
     if (el.viewports) {
       el.viewports.setAttribute('data-tool', tool);
       el.viewports.setAttribute('data-scale-axis', axis);
@@ -1840,6 +1908,7 @@
     el.outKeylight.textContent = Number(s.keyLight).toFixed(2);
 
     el.selDisplay.value = s.displayMode;
+    if (el.selLanguage) { el.selLanguage.value = s.language || 'pt'; }
     el.chkGrid.checked = !!s.showGrid;
     el.chkSnap.checked = !!s.snapEnabled;
     el.inpSnap.value = s.snapStep;
@@ -1894,6 +1963,7 @@
 
   UI.refresh = function () {
     syncControls();
+    renderShapes();
     renderList();
     syncSelected();
     syncStats();

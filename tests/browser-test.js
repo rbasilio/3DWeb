@@ -347,13 +347,23 @@ function axisDot(a, b) {
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DOWNLOAD_DIR });
 
     console.log('\n[1] Carregando a aplicacao');
-    const VERSION = '2.0';
+    const VERSION = '2.1';
     const versionSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'version.js'), 'utf8');
     const pkgJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-    check('js/version.js define Dweb.VERSION = 2.0',
+    check('js/version.js define Dweb.VERSION = 2.1',
       new RegExp("Dweb\\.VERSION\\s*=\\s*'" + VERSION.replace(/\./g, '\\.') + "'").test(versionSrc));
-    check('package.json acompanha a versao (2.0.0)',
+    check('package.json acompanha a versao (2.1.0)',
       pkgJson.version === VERSION + '.0', pkgJson.version);
+
+    // estado inicial deterministico: o perfil do navegador pode guardar
+    // configuracoes de uma execucao anterior (idioma, aparencia, snap...),
+    // entao a chave de settings e limpa antes de validar a interface
+    await cdp.send('Page.navigate', { url: lib.TARGET_URL });
+    await lib.sleep(800);
+    await evaluate(`(function(){
+      try { window.localStorage.removeItem('dweb.settings.v1'); } catch (e) { /* perfil sem acesso */ }
+      return true;
+    })()`);
 
     console.log('\n[1s] Splash de abertura (nome + versao)');
     await cdp.send('Page.navigate', { url: lib.TARGET_URL });
@@ -397,8 +407,8 @@ function axisDot(a, b) {
       splash && [splash.dwebVersion, splash.version]);
     check('splash mostra o nome 3Dweb',
       !!splash && splash.logo === '3Dweb', splash && splash.logo);
-    check('splash mostra a versao 2.0',
-      !!splash && splash.version === VERSION && /vers(ã|a)o 2\.0/.test(splash.text),
+    check('splash mostra a versao 2.1',
+      !!splash && splash.version === VERSION && /vers(ã|a)o 2\.1/.test(splash.text),
       splash && splash.text);
 
     // fecha sozinho depois do boot (hold + fade)
@@ -489,7 +499,7 @@ function axisDot(a, b) {
     })()`);
 
     check('namespace Dweb carregado', boot.hasDweb && boot.hasApp);
-    check('versao 2.0 exposta em Dweb.VERSION', boot.version === VERSION, boot.version);
+    check('versao 2.1 exposta em Dweb.VERSION', boot.version === VERSION, boot.version);
     check('splash fechado depois do boot e com a versao preenchida',
       boot.splashHidden === true && boot.splashVersion === VERSION,
       [boot.splashHidden, boot.splashVersion]);
@@ -616,8 +626,8 @@ function axisDot(a, b) {
       toast.classList.remove('show'); // nao deixa o toast sair nos proximos screenshots
       return info;
     })()`);
-    check('menu "Sobre" mostra o nome e a versao 2.0',
-      aboutState.shown === true && /3Dweb v2\.0/.test(aboutState.text) && aboutState.menuClosed === true,
+    check('menu "Sobre" mostra o nome e a versao 2.1',
+      aboutState.shown === true && /3Dweb v2\.1/.test(aboutState.text) && aboutState.menuClosed === true,
       aboutState);
 
     console.log('\n[1b2] Botoes de arquivo no menu (STL e 3MF)');
@@ -7834,6 +7844,171 @@ function axisDot(a, b) {
     })()`);
     check('clicar na lista seleciona e abre as propriedades',
       reselect.propsHidden === false && reselect.rowsSelected === 1 && !!reselect.badge, reselect);
+
+    console.log('\n[13b] Sub-sanfona do Modificar e idioma da interface');
+    const modifySub = await evaluate(`(function(){
+      var store = window.Dweb.Store;
+      var UI = window.Dweb.UI;
+      function groups(){
+        return Array.prototype.slice.call(document.querySelectorAll('#modify-accordion > .acc-item'))
+          .map(function(i){ return i.getAttribute('data-acc') + ':' + i.getAttribute('data-open'); });
+      }
+      function bodyOpen(id){ return !document.getElementById(id).hidden; }
+      function snap(){
+        return {
+          groups: groups(),
+          move: bodyOpen('tool-move-body'),
+          rotate: bodyOpen('tool-rotate-body'),
+          scale: bodyOpen('tool-scale-body'),
+          combine: bodyOpen('tool-combine-body'),
+          tool: store.settings.editTool,
+          activeTool: document.getElementById('obj-transform').getAttribute('data-active-tool')
+        };
+      }
+
+      if (!store.getSelected() && store.solids.length) { store.select(store.solids[0].id); }
+      UI.setAccordion('modify', true);
+      store.setEditTool('move');
+      var initial = snap();
+
+      // clicar no cabecalho de Rotacionar abre so os parametros dele
+      document.querySelector('#tool-rotate > .acc-head > .acc-toggle').click();
+      var afterRotate = snap();
+      afterRotate.rotatePressed = document.querySelector(
+        '#tool-picker .tool-btn[data-tool="rotate"]').getAttribute('aria-pressed');
+      afterRotate.rotateHint = document.querySelector('#tool-rotate .hint').textContent.slice(0, 24);
+
+      // Combinar solidos abre os botoes sem trocar a ferramenta do mouse
+      document.querySelector('#tool-combine > .acc-head > .acc-toggle').click();
+      var afterCombine = snap();
+      afterCombine.labels = Array.prototype.slice.call(
+        document.querySelectorAll('#tool-combine .btn')).map(function(b){ return b.textContent.trim(); });
+
+      // trocar a ferramenta pela API abre o grupo correspondente
+      store.setEditTool('scale');
+      var afterScale = snap();
+
+      // restaura o estado para os testes seguintes
+      store.setEditTool('move');
+      return { initial: initial, afterRotate: afterRotate,
+               afterCombine: afterCombine, afterScale: afterScale, back: snap() };
+    })()`);
+    check('sub-sanfona do Modificar abre so a subfuncao ativa (Mover)',
+      modifySub.initial.groups.join('|') === 'move:true|rotate:false|scale:false|combine:false'
+        && modifySub.initial.move === true && modifySub.initial.rotate === false
+        && modifySub.initial.scale === false && modifySub.initial.combine === false,
+      modifySub.initial);
+    check('cabecalho de Rotacionar abre os parametros dele e fecha Mover',
+      modifySub.afterRotate.groups.join('|') === 'move:false|rotate:true|scale:false|combine:false'
+        && modifySub.afterRotate.tool === 'rotate' && modifySub.afterRotate.rotatePressed === 'true'
+        && modifySub.afterRotate.activeTool === 'rotate'
+        && /^Valores em graus/.test(modifySub.afterRotate.rotateHint),
+      modifySub.afterRotate);
+    check('Combinar solidos abre os botoes sem trocar a ferramenta',
+      modifySub.afterCombine.groups.join('|') === 'move:false|rotate:false|scale:false|combine:true'
+        && modifySub.afterCombine.tool === 'rotate'
+        && modifySub.afterCombine.labels.join('|') === 'Anexar|Separar|Subtrair',
+      modifySub.afterCombine);
+    check('trocar a ferramenta do mouse abre o grupo dela',
+      modifySub.afterScale.groups.join('|') === 'move:false|rotate:false|scale:true|combine:false'
+        && modifySub.afterScale.activeTool === 'scale' && modifySub.back.move === true,
+      modifySub.afterScale);
+
+    const langPt = await evaluate(`(function(){
+      function snap(){
+        return {
+          htmlLang: document.documentElement.getAttribute('lang'),
+          title: document.title,
+          menu: document.querySelector('#menu-dropdown [data-menu="open-stl"]').textContent.trim(),
+          saveAscii: document.querySelector('#menu-dropdown [data-menu="save-stl-ascii"]').textContent.trim(),
+          objects: document.querySelector('#panel-objects .acc-title').textContent.trim(),
+          modify: document.querySelector('#panel-modify .acc-title').textContent.trim(),
+          display: document.getElementById('sel-display').options[0].textContent.trim(),
+          frame: document.getElementById('btn-frame').textContent.trim(),
+          undoTitle: document.getElementById('btn-undo').title,
+          moveTitle: document.querySelector('#tool-picker .tool-btn[data-tool="move"]').title,
+          shape: document.querySelector('#shape-list .shape-btn').textContent.trim(),
+          stats: document.getElementById('status-stats').textContent,
+          createHint: document.querySelector('#panel-create .hint').textContent,
+          setting: window.Dweb.Store.settings.language,
+          selected: document.getElementById('sel-language').value
+        };
+      }
+      var before = snap();
+      var sel = document.getElementById('sel-language');
+      sel.value = 'en';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      return before;
+    })()`);
+    check('interface em pt-BR por padrao',
+      langPt.htmlLang === 'pt-BR' && langPt.setting === 'pt' && langPt.selected === 'pt'
+        && langPt.title === '3Dweb — Editor de Sólidos'
+        && langPt.menu === 'Abrir STL' && langPt.objects === 'Objetos'
+        && langPt.modify === 'Modificar' && langPt.display === 'S\u00f3lido'
+        && langPt.frame === 'Enquadrar' && /^Desfazer/.test(langPt.undoTitle)
+        && langPt.shape === 'Plano' && /s\u00f3lido\(s\)/.test(langPt.stats)
+        && /Clique em um s\u00f3lido/.test(langPt.createHint), langPt);
+
+    await lib.sleep(250);
+    const langEn = await evaluate(`(function(){
+      return {
+        htmlLang: document.documentElement.getAttribute('lang'),
+        title: document.title,
+        menu: document.querySelector('#menu-dropdown [data-menu="open-stl"]').textContent.trim(),
+        saveAscii: document.querySelector('#menu-dropdown [data-menu="save-stl-ascii"]').textContent.trim(),
+        objects: document.querySelector('#panel-objects .acc-title').textContent.trim(),
+        modify: document.querySelector('#panel-modify .acc-title').textContent.trim(),
+        display: document.getElementById('sel-display').options[0].textContent.trim(),
+        frame: document.getElementById('btn-frame').textContent.trim(),
+        undoTitle: document.getElementById('btn-undo').title,
+        moveTitle: document.querySelector('#tool-picker .tool-btn[data-tool="move"]').title,
+        shape: document.querySelector('#shape-list .shape-btn').textContent.trim(),
+        stats: document.getElementById('status-stats').textContent,
+        createHint: document.querySelector('#panel-create .hint').textContent,
+        combineHint: document.querySelector('#tool-combine .hint').textContent,
+        setting: window.Dweb.Store.settings.language,
+        selected: document.getElementById('sel-language').value
+      };
+    })()`);
+    check('idioma en: html lang, titulo e itens de menu traduzidos',
+      langEn.htmlLang === 'en' && langEn.setting === 'en' && langEn.selected === 'en'
+        && langEn.title === '3Dweb — Solid Editor'
+        && langEn.menu === 'Open STL' && langEn.saveAscii === 'Save STL ASCII',
+      [langEn.htmlLang, langEn.setting, langEn.title, langEn.menu, langEn.saveAscii]);
+    check('idioma en: sanfona, topbar e botoes traduzidos',
+      langEn.objects === 'Objects' && langEn.modify === 'Modify'
+        && langEn.display === 'Solid' && langEn.frame === 'Frame'
+        && /^Undo/.test(langEn.undoTitle) && /^Dragging/.test(langEn.moveTitle)
+        && langEn.shape === 'Plane', langEn);
+    check('idioma en: mensagens e dicas com marcacao traduzidas',
+      /solid\(s\)/.test(langEn.stats) && /Click a solid/.test(langEn.createHint)
+        && /Attach/.test(langEn.combineHint),
+      [langEn.stats, langEn.createHint.slice(0, 40), langEn.combineHint.slice(0, 40)]);
+
+    await evaluate(`(function(){
+      var sel = document.getElementById('sel-language');
+      sel.value = 'pt';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await lib.sleep(250);
+    const langBack = await evaluate(`(function(){
+      return {
+        htmlLang: document.documentElement.getAttribute('lang'),
+        title: document.title,
+        menu: document.querySelector('#menu-dropdown [data-menu="open-stl"]').textContent.trim(),
+        objects: document.querySelector('#panel-objects .acc-title').textContent.trim(),
+        display: document.getElementById('sel-display').options[0].textContent.trim(),
+        shape: document.querySelector('#shape-list .shape-btn').textContent.trim(),
+        createHint: document.querySelector('#panel-create .hint').textContent,
+        setting: window.Dweb.Store.settings.language
+      };
+    })()`);
+    check('voltar para pt-BR devolve os textos originais',
+      langBack.htmlLang === 'pt-BR' && langBack.setting === 'pt'
+        && langBack.title === '3Dweb — Editor de Sólidos'
+        && langBack.menu === 'Abrir STL' && langBack.objects === 'Objetos'
+        && langBack.display === 'S\u00f3lido' && langBack.shape === 'Plano'
+        && /Clique em um s\u00f3lido/.test(langBack.createHint), langBack);
 
     console.log('\n[14] Console do navegador');
     const realProblems = problems.filter((p) =>
