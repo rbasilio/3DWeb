@@ -54,7 +54,7 @@ Atualizar a cada mudança relevante de arquitetura, comando ou convenção.
   (`basilio.ricardo@outlook.com`). Histórico: import inicial do **v2.0**
   (`1bf0cb6`), **v2.1** — sub-sanfona do Modificar + idioma da interface
   (`92f4fec`), registro do deploy 2.1 (`2132e13`) e **v2.2** — plano inicial com
-  escala 2 e espessura fixa de 0,05.
+  escala 2 e espessura fixa de 0,05 (`579bf05`).
 
 ---
 
