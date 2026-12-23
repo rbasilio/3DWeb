@@ -347,12 +347,12 @@ function axisDot(a, b) {
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DOWNLOAD_DIR });
 
     console.log('\n[1] Carregando a aplicacao');
-    const VERSION = '2.1';
+    const VERSION = '2.2';
     const versionSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'version.js'), 'utf8');
     const pkgJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-    check('js/version.js define Dweb.VERSION = 2.1',
+    check('js/version.js define Dweb.VERSION = 2.2',
       new RegExp("Dweb\\.VERSION\\s*=\\s*'" + VERSION.replace(/\./g, '\\.') + "'").test(versionSrc));
-    check('package.json acompanha a versao (2.1.0)',
+    check('package.json acompanha a versao (2.2.0)',
       pkgJson.version === VERSION + '.0', pkgJson.version);
 
     // estado inicial deterministico: o perfil do navegador pode guardar
@@ -407,8 +407,8 @@ function axisDot(a, b) {
       splash && [splash.dwebVersion, splash.version]);
     check('splash mostra o nome 3Dweb',
       !!splash && splash.logo === '3Dweb', splash && splash.logo);
-    check('splash mostra a versao 2.1',
-      !!splash && splash.version === VERSION && /vers(ã|a)o 2\.1/.test(splash.text),
+    check('splash mostra a versao 2.2',
+      !!splash && splash.version === VERSION && /vers(ã|a)o 2\.2/.test(splash.text),
       splash && splash.text);
 
     // fecha sozinho depois do boot (hold + fade)
@@ -499,7 +499,7 @@ function axisDot(a, b) {
     })()`);
 
     check('namespace Dweb carregado', boot.hasDweb && boot.hasApp);
-    check('versao 2.1 exposta em Dweb.VERSION', boot.version === VERSION, boot.version);
+    check('versao 2.2 exposta em Dweb.VERSION', boot.version === VERSION, boot.version);
     check('splash fechado depois do boot e com a versao preenchida',
       boot.splashHidden === true && boot.splashVersion === VERSION,
       [boot.splashHidden, boot.splashVersion]);
@@ -517,7 +517,8 @@ function axisDot(a, b) {
       boot.colorsHidden === true && boot.menuHidden === true, boot);
     check('propriedades aparecem com o solido selecionado',
       boot.propsVisible === true && /Plano/.test(boot.propsBadge), boot.propsBadge);
-    check('dimensoes calculadas no painel', /20/.test(boot.dims), boot.dims);
+    check('plano de exemplo com escala 2 e 0,05 de espessura (40 x 0,05 x 40)',
+      /40\s*[×x]\s*0,05\s*[×x]\s*40/.test(boot.dims), boot.dims);
     await screenshot('shot-1-inicial.png');
 
     console.log('\n[1a] Fontes locais (Space Grotesk na interface, Monofett na marca)');
@@ -626,8 +627,8 @@ function axisDot(a, b) {
       toast.classList.remove('show'); // nao deixa o toast sair nos proximos screenshots
       return info;
     })()`);
-    check('menu "Sobre" mostra o nome e a versao 2.1',
-      aboutState.shown === true && /3Dweb v2\.1/.test(aboutState.text) && aboutState.menuClosed === true,
+    check('menu "Sobre" mostra o nome e a versao 2.2',
+      aboutState.shown === true && /3Dweb v2\.2/.test(aboutState.text) && aboutState.menuClosed === true,
       aboutState);
 
     console.log('\n[1b2] Botoes de arquivo no menu (STL e 3MF)');
@@ -1084,8 +1085,8 @@ function axisDot(a, b) {
       scaleOut.fields.every(Boolean), scaleOut.fields);
     check('escala uniforme aplica nos tres eixos',
       scaleOut.uniform.join(',') === '2,2,2', scaleOut.uniform);
-    check('dimensoes acompanham a escala (20 -> 40)',
-      /40/.test(scaleOut.dimsUniform), scaleOut.dimsUniform);
+    check('dimensoes acompanham a escala do plano (40 -> 80, espessura 0,05 -> 0,1)',
+      /80\s*[×x]\s*0,1\s*[×x]\s*80/.test(scaleOut.dimsUniform), scaleOut.dimsUniform);
     check('escala X altera so o eixo X (aceita virgula)',
       Math.abs(scaleOut.axis[0] - 1.5) < 1e-6
         && Math.abs(scaleOut.axis[1] - 2) < 1e-6 && Math.abs(scaleOut.axis[2] - 2) < 1e-6,

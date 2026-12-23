@@ -24,7 +24,7 @@ Atualizar a cada mudança relevante de arquitetura, comando ou convenção.
      **Criar** e **Modificar**), **Luzes** e **Câmeras**;
   7. criar **câmeras** (como as luzes), editar **posição** e **ponto visto (alvo)**
      e **substituir uma das quatro vistas pela vista da câmera**.
-- **Estado atual:** funcional (v2.1) — 4 vistas, STL ASCII/binário, importação
+- **Estado atual:** funcional (v2.2) — 4 vistas, STL ASCII/binário, importação
   de modelos **3DS (3D Studio), OBJ e 3MF**, **exportação 3MF com materiais**
   (cor + nome por sólido em `<basematerials>`) e **exportação 3DS com materiais,
   luzes spot/omni e câmeras**, edição básica, painel de aparência persistido,
@@ -33,10 +33,10 @@ Atualizar a cada mudança relevante de arquitetura, comando ou convenção.
   de 10 sólidos com **cilindro** e **toro**, **subtração booleana de sólidos**
   (`A − B` por BSP, primeiro sólido selecionado menos o segundo) e **idioma da
   interface em pt-BR ou inglês** (`js/i18n.js` + seletor `#sel-language`).
-- **Versão:** atual **2.1** — fonte única em `Dweb.VERSION` (`js/version.js`),
-  espelhada em `package.json` (`2.1.0`) e exibida na splash de abertura e no
+- **Versão:** atual **2.2** — fonte única em `Dweb.VERSION` (`js/version.js`),
+  espelhada em `package.json` (`2.2.0`) e exibida na splash de abertura e no
   menu *Sobre*. **Regra de deploy:** a cada novo deploy somar **+0.1**
-  (2.0 → 2.1 → 2.2 …).
+  (2.0 → 2.1 → 2.2 → 2.3 …).
 - **Nome:** **3Dweb** (grafia exata; nunca `#Dweb`). Identificadores internos mantêm
   o prefixo `Dweb` por compatibilidade: namespace global `Dweb` (`Dweb.Store`,
   `Dweb.UI`, ...) e a chave de persistência `dweb.settings.v1`.
@@ -44,15 +44,17 @@ Atualizar a cada mudança relevante de arquitetura, comando ou convenção.
   A interface pode ser exibida em **inglês** pelo seletor `#sel-language` da topbar
   (ver *Idioma da interface (pt-BR / en)* adiante) — o código-fonte continua em
   pt-BR e o dicionário traduz na hora.
-- **Controle de versão:** repositório **git** inicializado em 22/12/2026 (branch
-  `main`), com `.gitignore` próprio (`tests/out/` fica de fora). A máquina de
-  desenvolvimento não tinha git instalado: usa-se o **PortableGit** em
+- **Controle de versão:** repositório **git** (branch `main`), com `.gitignore`
+  próprio (`tests/out/` fica de fora) e remote `origin` em
+  `https://github.com/rbasilio/3DWeb.git`. A máquina de desenvolvimento não tinha
+  git instalado: usa-se o **PortableGit** em
   `%LOCALAPPDATA%\Programs\PortableGit\cmd` (extraído do zip oficial, sem
   administrador), já incluído no `PATH` do usuário. Autor configurado **no
   repositório** (`git config --local`): **Ricardo Basilio**
-  (`basilio.ricardo@outlook.com`); o remote (`origin`) ainda está a definir. O
-  primeiro commit é o import inicial do **v2.0** (`f98655f`) e o segundo é o
-  **v2.1** — sub-sanfona do Modificar + idioma da interface (`6325caa`).
+  (`basilio.ricardo@outlook.com`). Histórico: import inicial do **v2.0**
+  (`1bf0cb6`), **v2.1** — sub-sanfona do Modificar + idioma da interface
+  (`92f4fec`), registro do deploy 2.1 (`2132e13`) e **v2.2** — plano inicial com
+  escala 2 e espessura fixa de 0,05.
 
 ---
 
@@ -104,7 +106,7 @@ Requisito: navegador atual com **WebGL** (Chromium/Edge/Firefox).
 | Cores da grade e **seleção visual**: o sólido selecionado mantém a cor atual do material (`solid.color`); a seleção é indicada apenas por uma **linha amarela** (`settings.accentColor`, padrão `Store.SELECTION_COLOR` `#ffb020`) que contorna a caixa do sólido (`solid.highlight`, folga de 1,5%), visível só enquanto selecionado; a cor real é preservada na lista, exportação e foto; arestas do modo sólido+aramado mantêm a cor normal das arestas | `js/store.js`, `js/render.js` |
 | Iluminação (ambiente + luz principal) | `js/store.js` |
 | Sidebar em **sanfona** com **Objetos** (sub-sanfona **Criar** / **Modificar**), **Luzes** e **Câmeras**, uma seção aberta por vez em cada nível; adicionar/selecionar luz ou câmera dentro da própria seção não salta para *Modificar* | `js/ui.js`, `index.html`, `css/style.css` |
-| **Objeto default — Plano**: a cena inicial nasce com um **Plano** (quadrado fino 20 × 0,4 × 20, 48 triângulos, `Plano01`) **cinza** (`#b7c2d2`, material `gray`) apoiado na grade e selecionado, servindo de base para os objetos criados; o plano usa sempre o material Cinza mesmo que a cor padrão das malhas mude (`Primitives.DEFAULT_MATERIALS`) | `js/primitives.js`, `js/app.js`, `js/store.js` |
+| **Objeto default — Plano**: a cena inicial nasce com um **Plano** (quadrado fino 40 × 0,05 × 40 — escala 2 do lado padrão da primitiva, 48 triângulos, `Plano01`) **cinza** (`#b7c2d2`, material `gray`) apoiado na grade e selecionado, servindo de base para os objetos criados; o plano usa sempre o material Cinza mesmo que a cor padrão das malhas mude (`Primitives.DEFAULT_MATERIALS`) | `js/primitives.js`, `js/app.js`, `js/store.js` |
 | Criar sólidos na coluna da direita: plano, cubo, paralelepípedo, prisma, esfera, cone, hemisfério, pirâmide, cilindro, toro | `js/primitives.js`, `js/ui.js` |
 | **Nº de triângulos por sólido**: slider 48–1600 re-tesselando primitivas | `js/primitives.js`, `js/store.js`, `js/ui.js` |
 | Selecionar por clique; arrastar aplica a **ferramenta do mouse** (mover / rotacionar / escalar) no plano da vista | `js/viewport.js` |
@@ -628,7 +630,7 @@ penalidade de "aspecto" para não gerar malhas degeneradas, ex.: esfera com
 
 | Primitiva | Fórmula (`c/r/w/h` = segmentos) | Erro máximo no alvo |
 | --- | --- | --- |
-| plano | `12·cols·rows` (mesma `buildBox`, 20×0,4×20) | 18 triângulos |
+| plano | `12·cols·rows` (mesma `buildBox`, 20×0,05×20) | 18 triângulos |
 | cubo | `12·cols·rows` (grade por face) | 18 triângulos |
 | paralelepípedo | `12·cols·rows` (mesma `buildBox`, 20×12×16) | 18 |
 | prisma (6 lados) | `12·(h+1)` (lateral 2·6·h + tampas 2·6) | 6 |
@@ -650,10 +652,12 @@ penalidade de "aspecto" para não gerar malhas degeneradas, ex.: esfera com
   cubo, paralelepípedo, prisma, esfera, cone, hemisfério, pirâmide, cilindro,
   toro.
 - O **plano** (`kind: 'plane'`) é um quadrado fino fechado (exportável em STL):
-  lado `size` em X/Z e espessura `size × Primitives.PLANE_THICKNESS`
-  (`0,02` → 0,4 em 20, mínimo 0,05), montado com `buildBox`. `App.seedExample`
-  cria o `Plano01` como objeto default (sempre cinza via
-  `Primitives.DEFAULT_MATERIALS.plane = 'gray'`), e `App.addPrimitive` também
+  lado `size` em X/Z e espessura **fixa** `Primitives.PLANE_THICKNESS = 0,05`
+  (não depende do `size`; 20 × 0,05 × 20 no tamanho padrão), montado com
+  `buildBox`. `App.seedExample` cria o `Plano01` como objeto default com
+  `SEED_PLANE_SIZE = 40` — **escala 2** do lado padrão da primitiva
+  (40 × 0,05 × 40) —, sempre cinza via
+  `Primitives.DEFAULT_MATERIALS.plane = 'gray'`; `App.addPrimitive` também
   aplica esse material ao plano criado pela lista (os demais sólidos continuam
   usando a cor padrão das malhas).
 - `Primitives.createTessellated(kind, size, target)` grava em `geometry.userData`
@@ -1505,6 +1509,7 @@ target `page` aparecer (preferindo `about:blank`) e fecha o navegador via CDP
 | 038 | **Exportação 3DS com sólidos, materiais, luzes e câmeras**: `ModelIO.to3DS(solids, { lights, cameras })` grava o binário R3/R4 (MAIN3DS/EDIT3DS, versão 3, `MASTER_SCALE` 1) com materiais deduplicados por cor (`0xAFFF`, difusa/ambiente/especular em `COLOR_F`, brilho percentual, Phong e two-side), malhas no mundo em Z-up `(x,-z,y)` (`0x4100`/`0x4110`/`0x4120` + `FACEMAT 0x4130` + `0x4160` identidade) divididas em lotes de até 65535 vértices/faces, luzes spot/omni nomeadas em `0x4600` (cor em `0x0010`, intensidade em `0x465B`, `0x4610` com alvo/hotspot/falloff; `sense < 0` troca a ponta emissora) e câmeras em `0x4700` (posição, alvo, roll 0, FOV); `App.export3DS` e o item **Salvar 3DS** (`#btn-save-3ds`, `data-menu="save-3ds"`) gravam `3dweb-*.3ds` e informam a contagem de sólidos/luzes/câmeras | O 3DS R4 é o formato do fluxo “estilo 3D Studio” e já era importado; gravar também materiais, luzes e câmeras preserva a montagem da cena ao trocar de ferramenta, reaproveitando o contrato de `ExportList` do 3MF e os objetos leves do `Store` sem dependências. Um material por cor/sólido mantém o mesmo recorte do 3MF; nomes viram ASCII sem acentos (cstrings legadas) com sufixo em colisões; a penumbra da spot vira cone interno (`hotspot = ângulo·(1−penumbra)`, `falloff = ângulo·penumbra`), o `sense < 0` exporta posição/alvo físicos e a malha é dividida em objetos quando passa dos limites de 16 bits do formato. Texturas/UVs, keyframer/hierarquia, near/far e materiais por parte interna ficam fora deste recorte; o parser 3DS de importação continua lendo só as malhas | 15/12/2026 |
 | 039 | **Subtração booleana A − B por BSP** (`js/csg.js` = `Dweb.CSG`, carregado antes do Store): polígonos convexos com plano, `Vertex`/`Plane`/`Polygon`, `Node` BSP (`build/clipTo/clipPolygons/invert/allPolygons`), `CSG.subtractGeometry(geometryA, geometryB, matrixA?, matrixB?)` com conversão de malhas indexadas/não indexadas, transformação de posição/normal, descarte de triângulos degenerados e triangulação final não indexada; `Store.subtractSelected()` usa a seleção ordenada (primeiro = base `A`, segundo = ferramenta `B`), leva `B` ao espaço local de `A`, valida a interseção das caixas, mantém id/nome/cor/material/transformação de `A`, remove `B` e faz tudo em um passo de histórico (`Subtrair sólidos`); `App.subtractSelected()`, botão `#btn-obj-subtract` (**Subtrair**) no grupo *Combinar sólidos* (habilitado só com exatamente 2) e `Store.getBooleanError()` | A seleção múltipla já era ordenada e guardava a âncora no primeiro marcado, então a mecânica pedida (“escolhe o primeiro e o segundo”) cabia sem criar um modo/ferramenta novo: o primeiro vira base e o segundo ferramenta. Fazer o CSG em `js/csg.js` (sem dependência externa, offline/`file://`) mantém o núcleo booleano testável em Node e separado da UI; operar no espaço local de `A` (`inversa(matrixWorld A) × matrixWorld B`) preserva a transformação do sólido base e evita reescrever posição/rotação/escala, enquanto a checagem de caixas no mundo e o retorno `null` para volume vazio evitam corromper a cena. O resultado não indexado com normais interpoladas/invertidas mantém o sombreamento e o pipeline de STL/3MF/3DS; limpar `primitive`/`parts` e remover a ferramenta num único `transaction` dá undo/redo coerente | 15/12/2026 |
 | 040 | **Seleção mantém a cor do material + contorno amarelo**: `Store.SELECTION_COLOR = '#ffb020'` volta a ser a cor padrão do realce (`settings.accentColor`, controlado por *Realce (seleção)* / `#inp-select`); `applySolidDisplayColor` sempre usa `solid.color` (a malha nunca fica cinza ao selecionar); `Store.refreshHighlight` exibe `solid.highlight` só no(s) sólido(s) selecionado(s) com a cor de destaque, mantendo `solid.edges` na cor normal das arestas; `buildHighlight` nasce amarelo e invisível; a foto continua usando a cor real e sem o contorno | O requisito pede manter a cor atual do material do sólido selecionado e apenas circundá-lo com uma linha amarela. O cinza da ADR 037 escondia a cor/material do objeto; reaproveitar a caixa de realce existente (folga de 1,5%, depth test ativo) não altera malha, picking, exportação nem foto, e o controle *Realce (seleção)* já existente volta a valer para a linha | 21/12/2026 |
+| 041 | **Plano inicial com escala 2 e espessura fixa de 0,05**: `Primitives.PLANE_THICKNESS` passa a ser a espessura **absoluta** do plano (0,05, não mais a fração 0,02 do `size`) e `Primitives.dimensions('plane', s)` devolve `{ x: s, y: 0,05, z: s }`; `App.seedExample` cria o `Plano01` com `SEED_PLANE_SIZE = 40` (escala 2 do lado padrão 20 → 40 × 0,05 × 40, 48 triângulos); testes `tess-test` (plano 20 × 0,05 × 20 e espessura fixa em 40) e `browser-test` (dimensões do plano inicial e escala 40 → 80) atualizados | O pedido quer o plano inicial com **escala 2** e **só 0,05 de espessura**. Tornar a espessura absoluta (em vez de proporcional ao `size`) mantém a folha com 0,05 em qualquer tamanho — inclusive depois de re-tesselar, porque `Store.setTriangles` reconstrói a malha só com `kind`/`size` do descritor — e evita gravar espessura no descritor do sólido; `SEED_PLANE_SIZE` separa o tamanho do objeto default do padrão da primitiva usada pelo painel *Criar* (20). A folha de 0,05 não muda picking, realce, STL/3MF/3DS nem tesselação (volume 20, grade 12·cols·rows) | 22/12/2026 |
 
 ---
 
@@ -1555,11 +1560,15 @@ target `page` aparecer (preferindo `about:blank`) e fecha o navegador via CDP
 - **Separar** sempre desfaz o composto inteiro (não há separar só um elemento)
   e decompõe `matrixWorld do composto × part.matrix`, então cisalhamento
   (escala não uniforme no composto com partes giradas) é aproximado.
-- O **plano** é um quadrado fino finito (20 × 0,4 × 20 no tamanho padrão),
-  sempre cinza e não um piso infinito; os objetos criados continuam apoiados
-  em `y = 0` (a base os envolve na espessura de 0,4). A espessura acompanha o
-  `size` (`PLANE_THICKNESS = 0,02`, mínimo 0,05) e a tesselação obedece à mesma
-  grade 12·cols·rows do cubo.
+- O **plano** é um quadrado fino finito (20 × 0,05 × 20 no tamanho padrão da
+  primitiva; o `Plano01` inicial tem lado **40** — escala 2), sempre cinza e não
+  um piso infinito; os objetos criados continuam apoiados em `y = 0`. A
+  espessura é **fixa** (`PLANE_THICKNESS = 0,05`), não acompanha o `size`, e a
+  tesselação obedece à mesma grade 12·cols·rows do cubo. Nas vistas em
+  perspectiva a grade da cena aparece por cima da face superior do plano
+  (grade transparente com `depthWrite = false`/`renderOrder = -2` e malha com
+  `polygonOffset`) — visual idêntico ao da espessura antiga de 0,4, ou seja,
+  não é efeito da folha de 0,05.
 - A tesselação é **aproximada**: primitivas só geram contagens discretas
   (plano/cubo/paralelepípedo de 12 em 12 → erro até 18; prisma 6, pirâmide 4,
   esfera/hemisfério/cilindro 3, toro 4, cone 1) e o alvo fica em 48–1600.
@@ -1701,6 +1710,8 @@ target `page` aparecer (preferindo `about:blank`) e fecha o navegador via CDP
 | 22/12/2026 | **Sub-sanfona do Modificar + idioma da interface (pt-BR / en), versão 2.1**: `#modify-accordion` (`.acc-subaccordion`) com as subfunções `#tool-move`/`#tool-rotate`/`#tool-scale`/`#tool-combine` como itens de sanfona — **só os parâmetros da subfunção escolhida ficam abertos** (`setAccordion` ganhou o nível `move…combine`, `syncModifySub(tool)` em `syncTool()`, clicar no cabeçalho de Mover/Rotacionar/Mudar escala escolhe a ferramenta, Combinar sólidos abre sem trocar a ferramenta, `#tool-picker` e `#btn-obj-reset` seguem fora); CSS `#modify-accordion` substituiu a barra por `data-active-tool`; **`js/i18n.js` (`Dweb.I18N`)** com dicionário `TABLE` pt → en (termos, modelos `{nome}` e `HTML_KEYS` para as frases com `<strong>`/`<kbd>`), `I18N.t()/html()/setLanguage()/start()`, tradução de nós de texto e de `title`/`aria-label`/`placeholder`/`alt` + `MutationObserver` para o que o app escreve depois e `restoreAll()` ao voltar para `pt`; `data-i18n-html` em 11 blocos do `index.html`; `#sel-language` na topbar; `Store.settings.language` (`DEFAULTS.language = 'pt'`, `normalizeLanguage`, preservado em `resetSettings`); `I18N.start()` em `App.init()` e `applyLanguage()` no evento `settings-changed`; `renderShapes()` e `updateInfo()` do 2D montando texto via `I18N.t`; `tests/i18n-test.js` (**29 OK**) incluído em `npm test` e bloco `[13b]` no `tests/browser-test.js` (9 OK: sub-sanfona + troca de idioma e volta); suíte completa **723 OK / 0 FAIL** (browser **454 OK**); versão **2.0 → 2.1** em `js/version.js`, `package.json` (`2.1.0`), `index.html`, fallbacks de `js/app.js`/`js/ui.js` e bloco `[1]` do browser-test (deploy 2.1 publicado em seguida — ver linha abaixo) |
 | 22/12/2026 | **Deploy 2.0 (republicação do estado 1.9 com bump de versão)**: o SHA-256 dos 24 arquivos de runtime local x produção estava **idêntico** (nada funcional pendente), então o deploy seguiu só a regra **+0.1**: versão **1.9 → 2.0** em `js/version.js` (`Dweb.VERSION`), `package.json` (`2.0.0`), `index.html` (`#splash-version`), fallbacks de `js/app.js`/`js/ui.js`, constante `VERSION` e rótulos/regexes do bloco `[1]` de `tests/browser-test.js` e docs; suíte completa passou (`npm test`, **0 FAIL**, **685 OK**); publicação via **SFTP** (`paramiko`, credencial lida do `sitemanager.xml` do FileZilla apenas em memória, script e log temporários removidos) em `base.pro.br:/var/www/html/3DWeb` (**24 arquivos** de runtime, `UPLOAD_OK count=24 size_mismatch=0 bytes=1287514`, `FILES_OK=true mismatches=0 total=24` por SHA-256 local x remoto); produção conferida com cache-buster: **HTTP 301 → HTTPS 200**, **24/24 URLs de runtime HTTP 200** com SHA-256 igual ao local, splash **2.0**, `package.json` **2.0.0**, `Dweb.VERSION` **2.0**, fallbacks **2.0** em `js/app.js`/`js/ui.js` e no `index.html` |
 | 22/12/2026 | **Deploy 2.1 (sub-sanfona do Modificar + idioma pt-BR / en)**: publicação via **SFTP** (`paramiko`, credencial lida do `sitemanager.xml` do FileZilla apenas em memória, scripts temporários removidos) em `base.pro.br:/var/www/html/3DWeb` (**25 arquivos** de runtime — os 24 da 2.0 mais o novo `js/i18n.js`, `UPLOAD_OK count=25 size_mismatch=0 bytes=1353393`, `FILES_OK=true mismatches=0 total=25` por SHA-256 local x remoto); produção conferida com cache-buster: **HTTP 301 → HTTPS 200**, **25/25 URLs de runtime HTTP 200** com SHA-256 igual ao local, splash **2.1**, `package.json` **2.1.0**, `Dweb.VERSION` **2.1**, `#modify-accordion`/`#sel-language`/`js/i18n.js` e 11 `data-i18n-html` no `index.html`, `#modify-accordion` no `css/style.css`, `syncModifySub` em `js/ui.js`; conferência num **Edge headless** em `https://base.pro.br/3DWeb/`: `Dweb.VERSION` **2.1**, splash **2.1**, `Dweb.I18N` carregado, *Objetos* → **Objects** → *Objetos* pelo `#sel-language`, `Mover`/`Combinar sólidos` → **Move**/**Combine solids** e abrir *Mudar escala* deixa **1** sub-item aberto em `#modify-accordion` |
+| 22/12/2026 | **Plano inicial com escala 2 e 0,05 de espessura**: `js/primitives.js` — `PLANE_THICKNESS = 0,05` passa a ser espessura **absoluta** (`dimensions('plane', s)` = `{ x: s, y: 0,05, z: s }`, sem proporção nem `Math.max`); `js/app.js` — `SEED_PLANE_SIZE = 40` no `seedExample` (lado 40 = escala 2 do padrão 20 → plano 40 × 0,05 × 40, 48 triângulos); `tests/tess-test.js` (plano 20 × 0,05 × 20 + espessura fixa em qualquer tamanho) e `tests/browser-test.js` (`[1]` plano inicial 40 × 0,05 × 40 e `[1e]` escala 40 → 80 com espessura 0,1) atualizados; suíte completa passou (`stl`, `tess`, `model`, `csg`, `i18n` OK e browser **454 OK / 0 FAIL**, screenshots regenerados); `memory/dev.md` atualizado (recursos, tesselação, limitações, ADR 041 e histórico) |
+| 22/12/2026 | **Deploy 2.2 (plano inicial com escala 2 e espessura fixa de 0,05)**: versão **2.1 → 2.2** (regra +0.1) em `js/version.js` (`Dweb.VERSION`), `package.json` (`2.2.0`), `index.html` (`#splash-version`), fallbacks de `js/app.js`/`js/ui.js`, constante `VERSION` e rótulos/regexes do bloco `[1]` de `tests/browser-test.js` e docs; suíte completa passou (`npm test`, **0 FAIL**, **723 OK**, browser **454 OK**); publicação via **SFTP** (`paramiko`, credencial lida do `sitemanager.xml` do FileZilla apenas em memória, scripts e logs temporários removidos) em `base.pro.br:/var/www/html/3DWeb` (**25 arquivos** de runtime, `UPLOAD_OK count=25 size_mismatch=0 bytes=1353601`, `FILES_OK=true mismatches=0 missing=0 total=25` por SHA-256 local x remoto); produção conferida com cache-buster: **25/25 URLs de runtime HTTP 200** com SHA-256 igual ao local, splash **2.2**, `package.json` **2.2.0**, `Dweb.VERSION` **2.2**, fallbacks **2.2** em `js/app.js`/`js/ui.js`, `Primitives.PLANE_THICKNESS = 0.05` em `js/primitives.js` e `SEED_PLANE_SIZE = 40` em `js/app.js` |
 
 
 

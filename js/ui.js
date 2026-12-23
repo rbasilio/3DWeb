@@ -25,7 +25,7 @@
   var MODIFY_SUBS = ['move', 'rotate', 'scale', 'combine'];
   var MODIFY_TOOLS = ['move', 'rotate', 'scale'];
 
-  var ABOUT_TEXT = '3Dweb v' + (Dweb.VERSION || '2.1')
+  var ABOUT_TEXT = '3Dweb v' + (Dweb.VERSION || '2.2')
     + ' · editor de sólidos STL · Three.js r128';
 
   function $(id) { return document.getElementById(id); }

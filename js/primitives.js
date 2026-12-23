@@ -54,10 +54,10 @@
   Primitives.MAX_TRIANGLES = 1600;
 
   /**
-   * Espessura do plano como fração da aresta principal (0,02 → 0,4 em 20).
-   * O plano é um quadrado fino (lado X/Z = `size`) usado como base da cena.
+   * Espessura fixa do plano em unidades da cena (0,05), independente do
+   * tamanho: o plano é um quadrado fino (lado X/Z = `size`) usado como base.
    */
-  Primitives.PLANE_THICKNESS = 0.02;
+  Primitives.PLANE_THICKNESS = 0.05;
 
   /**
    * Raio do tubo do toro como fração do tamanho principal (diâmetro externo).
@@ -99,8 +99,8 @@
       return { x: s, y: s * 0.6, z: s * 0.8 };
     }
     if (kind === 'plane') {
-      // quadrado fino: 20 × 0,4 × 20 quando o tamanho principal é 20
-      return { x: s, y: Math.max(0.05, s * Primitives.PLANE_THICKNESS), z: s };
+      // folha fina: 40 × 0,05 × 40 quando o tamanho principal é 40
+      return { x: s, y: Primitives.PLANE_THICKNESS, z: s };
     }
     if (kind === 'torus') {
       // deitado no plano XZ: diâmetro externo s, altura 2 × raio do tubo

@@ -1300,17 +1300,23 @@
   /* Cena inicial                                                       */
   /* ------------------------------------------------------------------ */
 
+  /**
+   * Lado do plano de exemplo em X/Z: escala 2 do tamanho padrão da primitiva
+   * (20 → 40), mantendo a espessura fixa de 0,05 (`Primitives.PLANE_THICKNESS`).
+   */
+  var SEED_PLANE_SIZE = 40;
+
   function seedExample() {
     if (Store.solids.length) { return; }
     if (global.localStorage && global.localStorage.getItem('dweb.skipSeed') === '1') { return; }
 
     // objeto default: plano fino quadrado, sempre cinza, servindo de base
-    var geometry = Primitives.createTessellated('plane', 20, Primitives.DEFAULT_TRIANGLES.plane);
+    var geometry = Primitives.createTessellated('plane', SEED_PLANE_SIZE, Primitives.DEFAULT_TRIANGLES.plane);
     var solid = Store.addGeometry(geometry, {
       baseName: 'Plano',
       material: Primitives.DEFAULT_MATERIALS.plane,
       select: true,
-      primitive: Primitives.descriptor('plane', 20)
+      primitive: Primitives.descriptor('plane', SEED_PLANE_SIZE)
     });
     solid.mesh.visible = true;
 
@@ -1345,7 +1351,7 @@
     var splash = document.getElementById('splash');
     if (!splash) { return null; }
     var out = splash.querySelector('#splash-version');
-    if (out) { out.textContent = Dweb.VERSION || '2.1'; }
+    if (out) { out.textContent = Dweb.VERSION || '2.2'; }
     return splash;
   }
 

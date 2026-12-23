@@ -154,12 +154,13 @@ check('quantidade de arestas proporcional a grade',
 console.log('\n[6] Geometria dos solidos novos');
 const plano = Prims.create('plane', 20);
 const plb = plano.boundingBox;
-check('plano: quadrado fino 20 x 0,4 x 20',
-  near(plb.max.x - plb.min.x, 20) && near(plb.max.y - plb.min.y, 0.4)
+check('plano: quadrado fino 20 x 0,05 x 20',
+  near(plb.max.x - plb.min.x, 20) && near(plb.max.y - plb.min.y, 0.05)
   && near(plb.max.z - plb.min.z, 20),
   [plb.max.x - plb.min.x, plb.max.y - plb.min.y, plb.max.z - plb.min.z]);
-check('plano: espessura proporcional ao tamanho',
-  near(Prims.create('plane', 40).boundingBox.max.y - Prims.create('plane', 40).boundingBox.min.y, 0.8));
+check('plano: espessura fixa 0,05 em qualquer tamanho',
+  near(Prims.PLANE_THICKNESS, 0.05)
+  && near(Prims.create('plane', 40).boundingBox.max.y - Prims.create('plane', 40).boundingBox.min.y, 0.05));
 check('plano: 48 triangulos na grade 2x2', Prims.triangleCount(plano) === 48,
   Prims.triangleCount(plano));
 
