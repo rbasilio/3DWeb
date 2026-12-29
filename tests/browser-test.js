@@ -347,12 +347,12 @@ function axisDot(a, b) {
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DOWNLOAD_DIR });
 
     console.log('\n[1] Carregando a aplicacao');
-    const VERSION = '2.2';
+    const VERSION = '2.3';
     const versionSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'version.js'), 'utf8');
     const pkgJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-    check('js/version.js define Dweb.VERSION = 2.2',
+    check('js/version.js define Dweb.VERSION = 2.3',
       new RegExp("Dweb\\.VERSION\\s*=\\s*'" + VERSION.replace(/\./g, '\\.') + "'").test(versionSrc));
-    check('package.json acompanha a versao (2.2.0)',
+    check('package.json acompanha a versao (2.3.0)',
       pkgJson.version === VERSION + '.0', pkgJson.version);
 
     // estado inicial deterministico: o perfil do navegador pode guardar
@@ -407,8 +407,8 @@ function axisDot(a, b) {
       splash && [splash.dwebVersion, splash.version]);
     check('splash mostra o nome 3Dweb',
       !!splash && splash.logo === '3Dweb', splash && splash.logo);
-    check('splash mostra a versao 2.2',
-      !!splash && splash.version === VERSION && /vers(ã|a)o 2\.2/.test(splash.text),
+    check('splash mostra a versao 2.3',
+      !!splash && splash.version === VERSION && /vers(ã|a)o 2\.3/.test(splash.text),
       splash && splash.text);
 
     // fecha sozinho depois do boot (hold + fade)
@@ -499,7 +499,7 @@ function axisDot(a, b) {
     })()`);
 
     check('namespace Dweb carregado', boot.hasDweb && boot.hasApp);
-    check('versao 2.2 exposta em Dweb.VERSION', boot.version === VERSION, boot.version);
+    check('versao 2.3 exposta em Dweb.VERSION', boot.version === VERSION, boot.version);
     check('splash fechado depois do boot e com a versao preenchida',
       boot.splashHidden === true && boot.splashVersion === VERSION,
       [boot.splashHidden, boot.splashVersion]);
@@ -519,6 +519,41 @@ function axisDot(a, b) {
       boot.propsVisible === true && /Plano/.test(boot.propsBadge), boot.propsBadge);
     check('plano de exemplo com escala 2 e 0,05 de espessura (40 x 0,05 x 40)',
       /40\s*[×x]\s*0,05\s*[×x]\s*40/.test(boot.dims), boot.dims);
+
+    console.log('\n[1t] Login Google: portao desligado em file:// (Client ID de exemplo)');
+    const authState = await evaluate(`(function(){
+      var Auth = window.Dweb.Auth;
+      var overlay = document.getElementById('auth-overlay');
+      var center = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+      return {
+        hasModule: !!Auth,
+        configured: Auth ? Auth.isConfigured() : null,
+        supported: Auth ? Auth.isSupported() : null,
+        locked: Auth ? Auth.isLocked() : null,
+        session: Auth ? !!Auth.session() : null,
+        overlayHidden: !!overlay && overlay.hidden === true,
+        overlayOnTop: !!center && !!overlay && (center === overlay || overlay.contains(center)),
+        chipHidden: document.getElementById('tb-user').hidden === true,
+        gisScript: !!document.getElementById('gsi-client'),
+        cssZ: overlay ? Number(getComputedStyle(overlay).zIndex) : null,
+        slot: !!document.getElementById('auth-slot'),
+        signout: !!document.getElementById('btn-auth-signout'),
+        html: overlay ? overlay.textContent.replace(/\\s+/g, ' ').trim().slice(0, 90) : ''
+      };
+    })()`);
+    check('modulo Dweb.Auth carregado com o login desligado (Client ID de exemplo)',
+      authState.hasModule === true && authState.configured === false
+      && authState.supported === false, authState);
+    check('em file:// o editor nao fica bloqueado e o overlay segue escondido',
+      authState.locked === false && authState.session === false
+      && authState.overlayHidden === true && authState.overlayOnTop === false, authState);
+    check('nenhum script do Google e carregado sem login configurado',
+      authState.gisScript === false, authState);
+    check('overlay de login pronto no HTML (slot, botao Sair) e acima dos dialogos',
+      authState.slot === true && authState.signout === true && authState.cssZ === 90
+      && authState.html.indexOf('Entre para usar o 3Dweb') >= 0, authState);
+    check('chip do usuario escondido sem sessao', authState.chipHidden === true, authState);
+
     await screenshot('shot-1-inicial.png');
 
     console.log('\n[1a] Fontes locais (Space Grotesk na interface, Monofett na marca)');
@@ -627,8 +662,8 @@ function axisDot(a, b) {
       toast.classList.remove('show'); // nao deixa o toast sair nos proximos screenshots
       return info;
     })()`);
-    check('menu "Sobre" mostra o nome e a versao 2.2',
-      aboutState.shown === true && /3Dweb v2\.2/.test(aboutState.text) && aboutState.menuClosed === true,
+    check('menu "Sobre" mostra o nome e a versao 2.3',
+      aboutState.shown === true && /3Dweb v2\.3/.test(aboutState.text) && aboutState.menuClosed === true,
       aboutState);
 
     console.log('\n[1b2] Botoes de arquivo no menu (STL e 3MF)');

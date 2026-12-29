@@ -13,6 +13,7 @@
   var Materials = Dweb.Materials;
   var UI = Dweb.UI;
   var Draw2D = Dweb.Draw2D;
+  var Auth = Dweb.Auth;
 
   var App = {};
 
@@ -92,6 +93,9 @@
 
     UI.setStatus('Pronto. Abra um STL ou crie um sólido.');
     seedExample();
+
+    // portão de login (conta Google): em file:// ou sem Client ID fica desligado
+    if (Auth && Auth.init) { Auth.init(); }
 
     return App;
   };
@@ -1181,6 +1185,8 @@
 
   function bindKeyboard() {
     global.addEventListener('keydown', function (ev) {
+      // com o login do Google aberto nenhum atalho do editor vale
+      if (Auth && Auth.isLocked && Auth.isLocked()) { return; }
       if (Draw2D && Draw2D.isOpen && Draw2D.isOpen()) { return; }
       if (isRenderPreviewOpen()) {
         if (ev.key === 'Escape') {
@@ -1292,6 +1298,8 @@
     global.addEventListener('drop', function (ev) {
       if (!ev.dataTransfer || !ev.dataTransfer.files || !ev.dataTransfer.files.length) { return; }
       ev.preventDefault();
+      // sem login não importa arquivo (o portão está cobrindo a interface)
+      if (Auth && Auth.isLocked && Auth.isLocked()) { return; }
       App.loadFiles(ev.dataTransfer.files);
     });
   }
@@ -1351,7 +1359,7 @@
     var splash = document.getElementById('splash');
     if (!splash) { return null; }
     var out = splash.querySelector('#splash-version');
-    if (out) { out.textContent = Dweb.VERSION || '2.2'; }
+    if (out) { out.textContent = Dweb.VERSION || '2.3'; }
     return splash;
   }
 

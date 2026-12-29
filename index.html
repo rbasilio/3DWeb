@@ -13,8 +13,25 @@
   <div class="splash-card">
     <div class="splash-logo"><span class="hash">3D</span>web</div>
     <p class="splash-sub">editor de sólidos STL</p>
-    <p class="splash-version">versão <strong id="splash-version">2.2</strong></p>
+    <p class="splash-version">versão <strong id="splash-version">2.3</strong></p>
     <span class="splash-progress" aria-hidden="true"></span>
+  </div>
+</div>
+
+<!-- ===== Login com conta Google: portão de entrada do editor (js/auth.js) =====
+     Só aparece quando a página está em http(s) e há Client ID configurado em
+     js/auth.js; em file:// ou sem Client ID fica sempre hidden. -->
+<div id="auth-overlay" role="dialog" aria-modal="true" aria-label="Login com conta Google" hidden>
+  <div class="auth-card">
+    <div class="auth-brand"><span class="hash">3D</span>web</div>
+    <h1>Entre para usar o 3Dweb</h1>
+    <p class="auth-sub">Use sua conta Google para abrir o editor de sólidos.</p>
+    <div class="auth-slot" id="auth-slot">
+      <span class="auth-busy">Conectando ao Google…</span>
+    </div>
+    <p class="auth-message" id="auth-message" hidden></p>
+    <button class="btn small ghost auth-retry" id="btn-auth-retry" type="button" hidden>Tentar novamente</button>
+    <p class="auth-note">A conta Google é usada apenas para identificar quem está usando o editor; nenhum dado do seu Drive é acessado.</p>
   </div>
 </div>
 
@@ -165,6 +182,12 @@
   </div>
 
   <div class="tb-group right">
+    <!-- usuário logado (só aparece com o login Google ligado) -->
+    <div class="tb-user" id="tb-user" hidden>
+      <img class="tb-user-avatar" id="auth-user-avatar" alt="" width="20" height="20" hidden>
+      <span class="tb-user-name" id="auth-user-name"></span>
+      <button class="btn small" id="btn-auth-signout" type="button" title="Sair da conta Google">Sair</button>
+    </div>
     <button class="btn" id="btn-frame" title="Enquadrar tudo, sólidos, luzes e câmeras (F)">Enquadrar</button>
   </div>
 </header>
@@ -799,6 +822,7 @@
 <script src="js/vendor/three.min.js"></script>
 <script src="js/version.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/auth.js"></script>
 <script src="js/stl-io.js"></script>
 <script src="js/model-io.js"></script>
 <script src="js/primitives.js"></script>

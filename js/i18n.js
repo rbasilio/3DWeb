@@ -539,6 +539,30 @@
     ['A subtração esvazia o primeiro sólido: o segundo cobre todo o volume dele.', 'The subtraction empties the first solid: the second one covers its whole volume.'],
     ['Falha na subtração: {msg}', 'Subtraction failed: {msg}'],
     ['operação inválida.', 'invalid operation.'],
+
+    // ---- login com conta Google (js/auth.js) ----
+    ['Login com conta Google', 'Google account sign-in'],
+    ['Entre para usar o 3Dweb', 'Sign in to use 3Dweb'],
+    ['Use sua conta Google para abrir o editor de sólidos.', 'Use your Google account to open the solid editor.'],
+    ['Conectando ao Google…', 'Connecting to Google…'],
+    ['Tentar novamente', 'Try again'],
+    ['Sair', 'Sign out'],
+    ['Sair da conta Google', 'Sign out of your Google account'],
+    ['A conta Google é usada apenas para identificar quem está usando o editor; nenhum dado do seu Drive é acessado.',
+      'The Google account is used only to identify who is using the editor; no data from your Drive is accessed.'],
+    ['Não foi possível carregar o login do Google. Verifique a conexão e tente novamente.',
+      'Could not load Google sign-in. Check your connection and try again.'],
+    ['Não foi possível concluir o login com o Google.', 'Could not complete Google sign-in.'],
+    ['Esta conta não pertence a este aplicativo (Client ID diferente).',
+      'This account does not belong to this application (different Client ID).'],
+    ['A credencial do Google expirou. Tente entrar novamente.',
+      'The Google credential has expired. Try signing in again.'],
+    ['Use uma conta do domínio {domain}.', 'Use an account from the {domain} domain.'],
+    ['A conta Google não informou um e-mail verificado.',
+      'The Google account did not provide a verified e-mail.'],
+    ['A credencial recebida não é do Google.', 'The received credential is not from Google.'],
+    ['A credencial recebida do Google não pôde ser lida.',
+      'The credential received from Google could not be read.'],
   ];
 
   /* ------------------------------------------------------------------ */
