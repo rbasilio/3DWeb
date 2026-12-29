@@ -35,7 +35,7 @@
    * Ex.: '123456789012-abc123def456.apps.googleusercontent.com'
    * Enquanto ficar o texto de exemplo o login continua desligado.
    */
-  Auth.CLIENT_ID = 'COLE_AQUI_SEU_CLIENT_ID.apps.googleusercontent.com';
+  Auth.CLIENT_ID = '855448806548-ulq9lngnlrffeciac3panjb87ot0rr7e.apps.googleusercontent.com';
 
   /**
    * Domínio aceito (opcional). Ex.: 'base.pro.br' — com valor, só contas

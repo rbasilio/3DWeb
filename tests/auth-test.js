@@ -84,7 +84,17 @@ check('js/auth.js carrega antes de js/app.js e depois de js/i18n.js',
   && indexHtml.indexOf('src="js/auth.js"') < indexHtml.indexOf('src="js/app.js"'));
 
 console.log('\n[2] Configuracao (Client ID e origem)');
-check('vem desligado com o Client ID de exemplo',
+// o js/auth.js publicado traz o Client ID real do Google Cloud (ou, se voltar
+// ao texto de exemplo, o login fica desligado) — o teste aceita os dois casos
+const shippedId = Auth.CLIENT_ID;
+check('js/auth.js traz um Client ID do Google Cloud ou o texto de exemplo',
+  /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(shippedId)
+  || shippedId === 'COLE_AQUI_SEU_CLIENT_ID.apps.googleusercontent.com', shippedId);
+check('com o Client ID preenchido o login fica ativo em https',
+  Auth.isConfigured() === (shippedId !== 'COLE_AQUI_SEU_CLIENT_ID.apps.googleusercontent.com')
+  && Auth.isSupported() === Auth.isConfigured(), [shippedId, Auth.isSupported()]);
+Auth.CLIENT_ID = 'COLE_AQUI_SEU_CLIENT_ID.apps.googleusercontent.com';
+check('com o texto de exemplo o login fica desligado',
   !Auth.isConfigured() && !Auth.isSupported() && Auth.isLocked() === false,
   [Auth.isConfigured(), Auth.isSupported(), Auth.isLocked()]);
 Auth.CLIENT_ID = CLIENT_ID;

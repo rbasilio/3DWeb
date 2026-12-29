@@ -1359,7 +1359,7 @@
     var splash = document.getElementById('splash');
     if (!splash) { return null; }
     var out = splash.querySelector('#splash-version');
-    if (out) { out.textContent = Dweb.VERSION || '2.3'; }
+    if (out) { out.textContent = Dweb.VERSION || '2.4'; }
     return splash;
   }
 

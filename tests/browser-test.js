@@ -347,12 +347,12 @@ function axisDot(a, b) {
     await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: DOWNLOAD_DIR });
 
     console.log('\n[1] Carregando a aplicacao');
-    const VERSION = '2.3';
+    const VERSION = '2.4';
     const versionSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'version.js'), 'utf8');
     const pkgJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-    check('js/version.js define Dweb.VERSION = 2.3',
+    check('js/version.js define Dweb.VERSION = 2.4',
       new RegExp("Dweb\\.VERSION\\s*=\\s*'" + VERSION.replace(/\./g, '\\.') + "'").test(versionSrc));
-    check('package.json acompanha a versao (2.3.0)',
+    check('package.json acompanha a versao (2.4.0)',
       pkgJson.version === VERSION + '.0', pkgJson.version);
 
     // estado inicial deterministico: o perfil do navegador pode guardar
@@ -407,8 +407,8 @@ function axisDot(a, b) {
       splash && [splash.dwebVersion, splash.version]);
     check('splash mostra o nome 3Dweb',
       !!splash && splash.logo === '3Dweb', splash && splash.logo);
-    check('splash mostra a versao 2.3',
-      !!splash && splash.version === VERSION && /vers(ã|a)o 2\.3/.test(splash.text),
+    check('splash mostra a versao 2.4',
+      !!splash && splash.version === VERSION && /vers(ã|a)o 2\.4/.test(splash.text),
       splash && splash.text);
 
     // fecha sozinho depois do boot (hold + fade)
@@ -499,7 +499,7 @@ function axisDot(a, b) {
     })()`);
 
     check('namespace Dweb carregado', boot.hasDweb && boot.hasApp);
-    check('versao 2.3 exposta em Dweb.VERSION', boot.version === VERSION, boot.version);
+    check('versao 2.4 exposta em Dweb.VERSION', boot.version === VERSION, boot.version);
     check('splash fechado depois do boot e com a versao preenchida',
       boot.splashHidden === true && boot.splashVersion === VERSION,
       [boot.splashHidden, boot.splashVersion]);
@@ -520,7 +520,7 @@ function axisDot(a, b) {
     check('plano de exemplo com escala 2 e 0,05 de espessura (40 x 0,05 x 40)',
       /40\s*[×x]\s*0,05\s*[×x]\s*40/.test(boot.dims), boot.dims);
 
-    console.log('\n[1t] Login Google: portao desligado em file:// (Client ID de exemplo)');
+    console.log('\n[1t] Login Google: Client ID configurado, mas portao fora de http(s)');
     const authState = await evaluate(`(function(){
       var Auth = window.Dweb.Auth;
       var overlay = document.getElementById('auth-overlay');
@@ -541,13 +541,12 @@ function axisDot(a, b) {
         html: overlay ? overlay.textContent.replace(/\\s+/g, ' ').trim().slice(0, 90) : ''
       };
     })()`);
-    check('modulo Dweb.Auth carregado com o login desligado (Client ID de exemplo)',
-      authState.hasModule === true && authState.configured === false
-      && authState.supported === false, authState);
-    check('em file:// o editor nao fica bloqueado e o overlay segue escondido',
-      authState.locked === false && authState.session === false
+    check('modulo Dweb.Auth carregado com o Client ID do Google Cloud preenchido',
+      authState.hasModule === true && authState.configured === true, authState);
+    check('em file:// o login nao se aplica: editor livre e overlay escondido',
+      authState.supported === false && authState.locked === false && authState.session === false
       && authState.overlayHidden === true && authState.overlayOnTop === false, authState);
-    check('nenhum script do Google e carregado sem login configurado',
+    check('nenhum script do Google e carregado em file://',
       authState.gisScript === false, authState);
     check('overlay de login pronto no HTML (slot, botao Sair) e acima dos dialogos',
       authState.slot === true && authState.signout === true && authState.cssZ === 90
@@ -662,8 +661,8 @@ function axisDot(a, b) {
       toast.classList.remove('show'); // nao deixa o toast sair nos proximos screenshots
       return info;
     })()`);
-    check('menu "Sobre" mostra o nome e a versao 2.3',
-      aboutState.shown === true && /3Dweb v2\.3/.test(aboutState.text) && aboutState.menuClosed === true,
+    check('menu "Sobre" mostra o nome e a versao 2.4',
+      aboutState.shown === true && /3Dweb v2\.4/.test(aboutState.text) && aboutState.menuClosed === true,
       aboutState);
 
     console.log('\n[1b2] Botoes de arquivo no menu (STL e 3MF)');
