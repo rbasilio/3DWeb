@@ -24,17 +24,19 @@ Atualizar a cada mudança relevante de arquitetura, comando ou convenção.
      **Criar** e **Modificar**), **Luzes** e **Câmeras**;
   7. criar **câmeras** (como as luzes), editar **posição** e **ponto visto (alvo)**
      e **substituir uma das quatro vistas pela vista da câmera**.
-- **Estado atual:** funcional (v2.2) — 4 vistas, STL ASCII/binário, importação
+- **Estado atual:** funcional (v2.3) — 4 vistas, STL ASCII/binário, importação
   de modelos **3DS (3D Studio), OBJ e 3MF**, **exportação 3MF com materiais**
   (cor + nome por sólido em `<basematerials>`) e **exportação 3DS com materiais,
   luzes spot/omni e câmeras**, edição básica, painel de aparência persistido,
   **módulo 2D** (desenho de perfil + extrusão para sólido), luzes spot/omni com
   sombra, **câmeras de cena** (posição/alvo/FOV e vista substituída), catálogo
   de 10 sólidos com **cilindro** e **toro**, **subtração booleana de sólidos**
-  (`A − B` por BSP, primeiro sólido selecionado menos o segundo) e **idioma da
-  interface em pt-BR ou inglês** (`js/i18n.js` + seletor `#sel-language`).
-- **Versão:** atual **2.2** — fonte única em `Dweb.VERSION` (`js/version.js`),
-  espelhada em `package.json` (`2.2.0`) e exibida na splash de abertura e no
+  (`A − B` por BSP, primeiro sólido selecionado menos o segundo), **idioma da
+  interface em pt-BR ou inglês** (`js/i18n.js` + seletor `#sel-language`) e
+  **login com conta Google** como portão de entrada (`js/auth.js`, ativo só em
+  http(s) com Client ID configurado; em `file://` o app abre direto).
+- **Versão:** atual **2.3** — fonte única em `Dweb.VERSION` (`js/version.js`),
+  espelhada em `package.json` (`2.3.0`) e exibida na splash de abertura e no
   menu *Sobre*. **Regra de deploy:** a cada novo deploy somar **+0.1**
   (2.0 → 2.1 → 2.2 → 2.3 …).
 - **Nome:** **3Dweb** (grafia exata; nunca `#Dweb`). Identificadores internos mantêm
@@ -53,8 +55,10 @@ Atualizar a cada mudança relevante de arquitetura, comando ou convenção.
   repositório** (`git config --local`): **Ricardo Basilio**
   (`basilio.ricardo@outlook.com`). Histórico: import inicial do **v2.0**
   (`1bf0cb6`), **v2.1** — sub-sanfona do Modificar + idioma da interface
-  (`92f4fec`), registro do deploy 2.1 (`2132e13`) e **v2.2** — plano inicial com
-  escala 2 e espessura fixa de 0,05 (`579bf05`).
+  (`92f4fec`), registro do deploy 2.1 (`2132e13`), **v2.2** — plano inicial com
+  escala 2 e espessura fixa de 0,05 (`579bf05`), registro do commit 2.2
+  (`132abf7`) e **v2.3** — login com conta Google como portão de entrada
+  (`e0a6f10`).
 
 ---
 
@@ -93,6 +97,7 @@ Requisito: navegador atual com **WebGL** (Chromium/Edge/Firefox).
 | 4 vistas num único canvas (3 ortográficas + 1 perspectiva) | `js/viewport.js`, `js/app.js` |
 | **Splash de abertura** com o nome **3Dweb** e a **versão** (fecha sozinha em ~1,6 s ou ao primeiro clique/tecla) | `index.html`, `css/style.css`, `js/app.js`, `js/version.js` |
 | **Versão única** (`Dweb.VERSION`) na splash, no menu *Sobre* e no `package.json`; regra de deploy **+0.1** | `js/version.js`, `js/ui.js`, `package.json` |
+| **Login com conta Google (portão de entrada)**: overlay `#auth-overlay` cobre a interface e `Auth.isLocked()` bloqueia atalhos, arraste de arquivos e o módulo 2D enquanto não houver sessão válida em `localStorage['dweb.auth.v1']`; o botão do Google (Google Identity Services) só é carregado em **http(s)** com `Auth.CLIENT_ID` preenchido — em `file://` ou com o Client ID de exemplo o app abre direto. Na topbar, chip `#tb-user` (foto/nome) e botão **Sair** | `js/auth.js`, `js/app.js`, `js/i18n.js`, `index.html`, `css/style.css` |
 | **Módulo 2D**: overlay de desenho (reta, quadrado, círculo, arco, mover forma, mover vértice, apagar segmento) aberto pelo menu → **Extrudar** gera o sólido 3D (prisma fechado ou parede fina para segmento aberto) | `js/draw2d.js`, `js/app.js`, `index.html`, `css/style.css` |
 | Importar STL **binário e ASCII** (item **Abrir STL** no menu e drag & drop) | `js/stl-io.js`, `js/app.js` |
 | **Importar 3DS / OBJ / 3MF**: itens no topo do menu principal — **Abrir STL** (`#btn-open`), **Carregar 3MF** (`#btn-load-3mf`, seletor dedicado `#three-mf-input`, `accept=".3mf"`) e **Importar 3DS / OBJ / 3MF…** (`#model-input`, `accept=".3ds,.obj,.3mf"`); os botões de arquivo saíram da topbar. Lê `.3ds` binário (Z-up → Y-up), `.obj` texto e `.3mf` (ZIP + XML núcleo, transforms/componentes, Z-up → Y-up, unidade em mm, `<basematerials>`/`pid`/`pindex`, **convertido antes para STL binário** por `ModelIO.convert3MFToSTL` e carregado pelo `STLIO`); `ModelIO.load3MF` força o parser 3MF e `App.load3MF` carrega um ou mais arquivos 3MF (um sólido por item de build, cor/material restaurados, um passo de undo, seleção/enquadramento/status); `App.loadFiles` escolhe o parser pela extensão (o drag & drop também aceita) e a tesselação fica travada | `js/model-io.js`, `js/app.js`, `js/ui.js`, `index.html` |
@@ -155,6 +160,7 @@ clássicos em ordem, expondo um único namespace global `Dweb` (`Dweb.Store`,
 │   ├── vendor/three.min.js  # Three.js r128 (build UMD, local, sem CDN)
 │   ├── version.js           # Dweb.VERSION    versão exibida (deploy +0.1)
 │   ├── i18n.js              # Dweb.I18N       idioma da interface (pt-BR / en): dicionário + aplicação no DOM
+│   ├── auth.js              # Dweb.Auth       login Google (GSI) + sessão local + portão de entrada (#auth-overlay)
 │   ├── stl-io.js            # Dweb.STLIO      parser + exportador STL
 │   ├── model-io.js          # Dweb.ModelIO    parsers 3DS/OBJ/3MF (ZIP+XML, basematerials) + exportadores 3MF/3DS
 │   ├── primitives.js        # Dweb.Primitives geometrias básicas
@@ -174,6 +180,7 @@ clássicos em ordem, expondo um único namespace global `Dweb` (`Dweb.Store`,
 │   ├── model-test.js        # testes dos parsers 3DS/OBJ/3MF e das exportações 3MF/3DS (Node puro)
 │   ├── csg-test.js          # testes da subtração booleana (volumes, contornos, matrizes e casos-limite; Node puro)
 │   ├── i18n-test.js         # testes do dicionário pt → en e da ligação do módulo na interface (Node puro)
+│   ├── auth-test.js         # testes do login Google: credencial (JWT), sessão local, portão e interface (Node puro)
 │   ├── cdp-lib.js           # cliente CDP mínimo (WebSocket nativo do Node)
 │   ├── browser-test.js      # teste de integração no navegador real
 │   └── out/                 # screenshots gerados pelos testes (ignorado no git)
@@ -184,7 +191,7 @@ clássicos em ordem, expondo um único namespace global `Dweb` (`Dweb.Store`,
 ```
 
 Ordem de carregamento em `index.html`:
-`three` → `version` → `i18n` → `stl-io` → `model-io` → `primitives` → `materials` → `lights` → `cameras` → `csg` → `store` → `viewport` → `draw2d` → `render` → `ui` → `app`.
+`three` → `version` → `i18n` → `auth` → `stl-io` → `model-io` → `primitives` → `materials` → `lights` → `cameras` → `csg` → `store` → `viewport` → `draw2d` → `render` → `ui` → `app`.
 
 ### Renderização (decisão central)
 
@@ -1109,6 +1116,75 @@ da fusão.
   traduzidos, salvo quando coincidem com um termo do dicionário); números e
   medidas continuam formatados em `pt-BR` (`toLocaleString('pt-BR')`).
 
+### Login com conta Google (portão de entrada)
+
+- **Módulo `js/auth.js` (`Dweb.Auth`)**, carregado depois de `js/i18n.js` e antes
+  de `js/app.js` (usa `I18N.t` para traduzir as mensagens do overlay).
+- **Configuração (topo do arquivo):** `Auth.CLIENT_ID` (Client ID OAuth 2.0 do
+  Google Cloud, tipo *Aplicativo da Web* — enquanto estiver com o texto de
+  exemplo `COLE_AQUI_SEU_CLIENT_ID.apps.googleusercontent.com` o login fica
+  **desligado**), `Auth.HOSTED_DOMAIN` (opcional: ex. `base.pro.br` restringe a
+  contas do domínio) e `Auth.SESSION_DAYS` (validade da sessão local, padrão
+  **7** dias).
+- **Quando o portão vale** (`Auth.isConfigured`/`Auth.isSupported`/`Auth.isLocked`):
+  - `isConfigured()` — há um Client ID de verdade terminando em
+    `.apps.googleusercontent.com`;
+  - `isSupported()` — `isConfigured()` **e** a página está em `http:`/`https:`;
+  - `isLocked()` — `isSupported()` e **não** há sessão local válida. Em
+    `file://` (duplo clique no `index.html`, testes) ou com o Client ID de
+    exemplo nada bloqueia: o app abre direto, como antes.
+- **Fluxo:** `App.init()` chama `Auth.init()`, guarda o retorno em
+  `authLocked` e, quando bloqueado, mantém o `#auth-overlay` visível e ignora
+  atalhos de teclado, arraste/solta de arquivos e o módulo 2D (todos os pontos de
+  entrada reavaliam `Auth.isLocked()`). O overlay tem `z-index: 90` — acima dos
+  diálogos (60) e abaixo do splash (100) — e traz o cartão com a marca, o título,
+  o espaço `#auth-slot` onde o botão do Google é renderizado, a mensagem
+  `#auth-message` e o botão **Tentar novamente** (`#btn-auth-retry`).
+- **Google Identity Services:** o script `https://accounts.google.com/gsi/client`
+  (`id="gsi-client"`) só é injetado quando o portão está ativo — nada de rede em
+  `file://`/testes. `onGisLoad` chama `google.accounts.id.initialize({ client_id,
+  callback: onCredential, ux_mode: 'popup', … })` e `renderButton` dentro de
+  `#auth-slot` (tema `filled_black`, `signin_with`, `shape: 'pill'`). Falha de
+  carga ou timeout de 12 s (`GIS_TIMEOUT_MS`) mostram a mensagem de erro e o
+  botão de nova tentativa; `retryGis()` remove o script antigo e recarrega.
+- **Credencial e validação:** o retorno do Google traz um ID token (JWT);
+  `Auth.decodeJwtPayload(token)` lê o payload em base64url/UTF-8 (sem conferir
+  assinatura — quem assina é o Google) e `Auth.validateClaims(claims, nowMs)`
+  exige emissor `accounts.google.com`, `aud` igual a `Auth.CLIENT_ID`,
+  `exp` no futuro, e-mail presente (`email_verified !== false`) e, com
+  `HOSTED_DOMAIN`, o domínio do `hd`/e-mail. Cada recusa tem mensagem própria
+  (`REASON_TEXT`, traduzida por `I18N`).
+- **Sessão local:** `Auth.sessionFromClaims(claims, nowMs)` guarda apenas dados
+  públicos (`sub`, `email`, `name`, `picture`) + `issuedAt`/`expiresAt` em
+  `localStorage['dweb.auth.v1']`; `Auth.isSessionValid(data, nowMs)` confere
+  usuário e validade. `Auth.session()` é a sessão ativa (lê o `localStorage` e
+  descarta a vencida), `Auth.signOut()` apaga a sessão e reabre o portão, e
+  `Auth.onChange(fn)` registra observadores (o `App` desenha o chip).
+- **Interface do usuário logado:** `#auth-overlay` recebe `hidden` e
+  `body.auth-locked` é removido; o chip `#tb-user` aparece na topbar (antes de
+  *Enquadrar*) com avatar `#auth-user-avatar` (só quando há `picture`), nome
+  `#auth-user-name` e o botão **Sair** (`#btn-auth-signout`).
+- **Aviso exibido no overlay:** *"A conta Google é usada apenas para identificar
+  quem está usando o editor; nenhum dado do seu Drive é acessado."* — o escopo
+  pedido é só identidade (sem Drive).
+- **Textos:** o dicionário `js/i18n.js` cobre os textos do login (título,
+  subtítulo, aviso, *Fazer Login com o Google*, *Conectando ao Google…*, erro de
+  carga, *Tentar novamente*, *Sair*, motivos de recusa e *"Use uma conta do
+  domínio {domain}."* com modelo `{domain}`).
+- **Limitação (importante):** o app é 100% estático, então a conferência das
+  claims é feita no **navegador** (barra credencial expirada ou de outro
+  aplicativo, mas é uma barreira de interface). Para proteção real dos arquivos,
+  quem hospeda o app precisa validar o ID token no servidor (ex.: endpoint
+  `tokeninfo` do Google).
+- **Testes:** `tests/auth-test.js` (Node puro, com DOM/localStorage mínimos)
+  cobre API pública, ordem de carga no `index.html`, configuração (Client ID e
+  protocolo), leitura e validação do JWT (iss/aud/exp/e-mail/domínio),
+  validade da sessão, portão + persistência (sessão salva desbloqueia, vencida é
+  descartada, `signOut`), a ligação na interface (`index.html`/`app.js`/CSS) e
+  os textos pt → en. No `tests/browser-test.js` o bloco `[1t]` confere em
+  `file://` que o portão está desligado (editor livre, overlay escondido, chip
+  oculto, **nenhum** script do Google carregado).
+
 ---
 
 ## 5. Formatos de arquivo — STL, OBJ, 3DS e 3MF
@@ -1256,6 +1332,7 @@ não é necessário `npm install`).
 | Testes da tesselação | `npm run test:tess` |
 | Testes dos parsers 3DS/OBJ/3MF | `npm run test:model` |
 | Testes do idioma (pt/en) | `npm run test:i18n` |
+| Testes do login Google (JWT, sessão, portão) | `npm run test:auth` |
 | Teste de integração no navegador | `npm run test:browser` |
 | Todos os testes | `npm test` |
 | Servir localmente | `python -m http.server 8080` |
@@ -1296,7 +1373,10 @@ duplicar/excluir, exportação STL
 com **download real** (binário e ASCII conferidos byte a byte),
 tela cheia por vista (botão `Tela cheia`/`Voltar às 4 vistas` nas 4 janelas, só a vista escolhida visível, `aria-pressed`/`data-max-view`/API e restauração das 4 telas), **renderizar vista** (`[11b]`: botão `Renderizar` nas 4 janelas, PNG base64 com título/dimensões/status, restauração de grade/eixos/realce, fechamento por botão e `Esc`, faces sólidas garantidas mesmo com exibição em aramado, câmera restaurada e cena enquadrada sem cortar na vista Usuário, download real do PNG com assinatura conferida, screenshot `shot-render.png`), persistência em `localStorage`, presets/restauração e
 console limpo (sem erros/avisos; mensagens de performance do driver de software
-“GL Driver Message” são ignoradas por serem do ambiente de teste). Cobre
+“GL Driver Message” são ignoradas por serem do ambiente de teste) e o **portão
+de login desligado em `file://`** (`[1t]`: `Dweb.Auth` carregado com o Client ID
+de exemplo, editor livre, `#auth-overlay`/`#tb-user` escondidos, `z-index: 90`
+e nenhum script do Google injetado). Cobre
 também a **tesselação**: slider 48–1600 (alvo guardado, malha reconstruída,
 posição/cor/arestas/realce preservados, limites travados) e slider desabilitado
 para STL importado; no teste Node do STL, exportação do cubo **não indexado**
@@ -1510,11 +1590,19 @@ target `page` aparecer (preferindo `about:blank`) e fecha o navegador via CDP
 | 039 | **Subtração booleana A − B por BSP** (`js/csg.js` = `Dweb.CSG`, carregado antes do Store): polígonos convexos com plano, `Vertex`/`Plane`/`Polygon`, `Node` BSP (`build/clipTo/clipPolygons/invert/allPolygons`), `CSG.subtractGeometry(geometryA, geometryB, matrixA?, matrixB?)` com conversão de malhas indexadas/não indexadas, transformação de posição/normal, descarte de triângulos degenerados e triangulação final não indexada; `Store.subtractSelected()` usa a seleção ordenada (primeiro = base `A`, segundo = ferramenta `B`), leva `B` ao espaço local de `A`, valida a interseção das caixas, mantém id/nome/cor/material/transformação de `A`, remove `B` e faz tudo em um passo de histórico (`Subtrair sólidos`); `App.subtractSelected()`, botão `#btn-obj-subtract` (**Subtrair**) no grupo *Combinar sólidos* (habilitado só com exatamente 2) e `Store.getBooleanError()` | A seleção múltipla já era ordenada e guardava a âncora no primeiro marcado, então a mecânica pedida (“escolhe o primeiro e o segundo”) cabia sem criar um modo/ferramenta novo: o primeiro vira base e o segundo ferramenta. Fazer o CSG em `js/csg.js` (sem dependência externa, offline/`file://`) mantém o núcleo booleano testável em Node e separado da UI; operar no espaço local de `A` (`inversa(matrixWorld A) × matrixWorld B`) preserva a transformação do sólido base e evita reescrever posição/rotação/escala, enquanto a checagem de caixas no mundo e o retorno `null` para volume vazio evitam corromper a cena. O resultado não indexado com normais interpoladas/invertidas mantém o sombreamento e o pipeline de STL/3MF/3DS; limpar `primitive`/`parts` e remover a ferramenta num único `transaction` dá undo/redo coerente | 15/12/2026 |
 | 040 | **Seleção mantém a cor do material + contorno amarelo**: `Store.SELECTION_COLOR = '#ffb020'` volta a ser a cor padrão do realce (`settings.accentColor`, controlado por *Realce (seleção)* / `#inp-select`); `applySolidDisplayColor` sempre usa `solid.color` (a malha nunca fica cinza ao selecionar); `Store.refreshHighlight` exibe `solid.highlight` só no(s) sólido(s) selecionado(s) com a cor de destaque, mantendo `solid.edges` na cor normal das arestas; `buildHighlight` nasce amarelo e invisível; a foto continua usando a cor real e sem o contorno | O requisito pede manter a cor atual do material do sólido selecionado e apenas circundá-lo com uma linha amarela. O cinza da ADR 037 escondia a cor/material do objeto; reaproveitar a caixa de realce existente (folga de 1,5%, depth test ativo) não altera malha, picking, exportação nem foto, e o controle *Realce (seleção)* já existente volta a valer para a linha | 21/12/2026 |
 | 041 | **Plano inicial com escala 2 e espessura fixa de 0,05**: `Primitives.PLANE_THICKNESS` passa a ser a espessura **absoluta** do plano (0,05, não mais a fração 0,02 do `size`) e `Primitives.dimensions('plane', s)` devolve `{ x: s, y: 0,05, z: s }`; `App.seedExample` cria o `Plano01` com `SEED_PLANE_SIZE = 40` (escala 2 do lado padrão 20 → 40 × 0,05 × 40, 48 triângulos); testes `tess-test` (plano 20 × 0,05 × 20 e espessura fixa em 40) e `browser-test` (dimensões do plano inicial e escala 40 → 80) atualizados | O pedido quer o plano inicial com **escala 2** e **só 0,05 de espessura**. Tornar a espessura absoluta (em vez de proporcional ao `size`) mantém a folha com 0,05 em qualquer tamanho — inclusive depois de re-tesselar, porque `Store.setTriangles` reconstrói a malha só com `kind`/`size` do descritor — e evita gravar espessura no descritor do sólido; `SEED_PLANE_SIZE` separa o tamanho do objeto default do padrão da primitiva usada pelo painel *Criar* (20). A folha de 0,05 não muda picking, realce, STL/3MF/3DS nem tesselação (volume 20, grade 12·cols·rows) | 22/12/2026 |
+| 042 | **Login Google como portão de entrada, opcional e desligável**: `js/auth.js` (`Dweb.Auth`) só bloqueia quando há Client ID real **e** a página está em `http(s)`; em `file://` (execução local e teste de navegador) o portão não se aplica, preservando o uso por duplo clique e a suíte headless. A conferência das claims (iss/aud/exp/e-mail/domínio) é feita no navegador — decisão explícita por não haver servidor | `js/auth.js`, `js/app.js` | O pedido é identificar quem usa o editor com uma conta Google, sem tirar o app do modo estático. O portão só entra em cena onde faz sentido (site publicado em http/https com Client ID real); `validateClaims` barra credencial expirada, de outro aplicativo, sem e-mail verificado ou de domínio não autorizado, mas é uma barreira de interface: a proteção real dos arquivos exige validar o ID token no servidor (ex.: `tokeninfo`). O escopo pedido é só identidade — nada do Drive é acessado | 29/12/2026 |
 
 ---
 
 ## 10. Limitações conhecidas
 
+- **Login Google é uma barreira de interface:** sem servidor, as claims do ID
+  token (emissor, Client ID, validade, domínio) são conferidas no próprio
+  navegador (`Auth.validateClaims`) e a sessão fica em `localStorage` — quem
+  quiser abrir os arquivos de verdade precisa validar o token no servidor. O
+  portão só se aplica em **http(s)** com `Auth.CLIENT_ID` preenchido (em
+  `file://` o app abre direto). Só pede identidade: nenhum escopo do Drive é
+  solicitado.
 - **Undo/Redo** guarda até **50 passos**; snapshots leem a geometria por
   referência (malhas substituídas ficam vivas enquanto algum passo aponta para
   elas) e o histórico é zerado no recarregamento e depois do plano de exemplo.
@@ -1639,6 +1727,8 @@ target `page` aparecer (preferindo `about:blank`) e fecha o navegador via CDP
 - [ ] União e intersecção booleanas (a subtração `A − B` já existe; reutilizar o `Dweb.CSG`)
 - [ ] Salvar/abrir cena completa (`.dweb` JSON com sólidos + aparência)
 - [ ] Exportação com escala/unidade (mm/cm/in)
+- [ ] Colar o `Auth.CLIENT_ID` real (Google Cloud, origem `https://base.pro.br` autorizada) em `js/auth.js` e republicar — o deploy 2.3 já está no ar, mas com o login **desligado**
+- [ ] Testar o fluxo real de login Google no site publicado (botão GSI, popup, recusa por domínio, sair, sessão de 7 dias) e validar o ID token no servidor
 - [ ] Testes em Firefox (Playwright) e checagem de acessibilidade
 - [x] Inicializar repositório git (22/12/2026, branch `main`, autor configurado; falta definir o remote)
 
@@ -1712,6 +1802,8 @@ target `page` aparecer (preferindo `about:blank`) e fecha o navegador via CDP
 | 22/12/2026 | **Deploy 2.1 (sub-sanfona do Modificar + idioma pt-BR / en)**: publicação via **SFTP** (`paramiko`, credencial lida do `sitemanager.xml` do FileZilla apenas em memória, scripts temporários removidos) em `base.pro.br:/var/www/html/3DWeb` (**25 arquivos** de runtime — os 24 da 2.0 mais o novo `js/i18n.js`, `UPLOAD_OK count=25 size_mismatch=0 bytes=1353393`, `FILES_OK=true mismatches=0 total=25` por SHA-256 local x remoto); produção conferida com cache-buster: **HTTP 301 → HTTPS 200**, **25/25 URLs de runtime HTTP 200** com SHA-256 igual ao local, splash **2.1**, `package.json` **2.1.0**, `Dweb.VERSION` **2.1**, `#modify-accordion`/`#sel-language`/`js/i18n.js` e 11 `data-i18n-html` no `index.html`, `#modify-accordion` no `css/style.css`, `syncModifySub` em `js/ui.js`; conferência num **Edge headless** em `https://base.pro.br/3DWeb/`: `Dweb.VERSION` **2.1**, splash **2.1**, `Dweb.I18N` carregado, *Objetos* → **Objects** → *Objetos* pelo `#sel-language`, `Mover`/`Combinar sólidos` → **Move**/**Combine solids** e abrir *Mudar escala* deixa **1** sub-item aberto em `#modify-accordion` |
 | 22/12/2026 | **Plano inicial com escala 2 e 0,05 de espessura**: `js/primitives.js` — `PLANE_THICKNESS = 0,05` passa a ser espessura **absoluta** (`dimensions('plane', s)` = `{ x: s, y: 0,05, z: s }`, sem proporção nem `Math.max`); `js/app.js` — `SEED_PLANE_SIZE = 40` no `seedExample` (lado 40 = escala 2 do padrão 20 → plano 40 × 0,05 × 40, 48 triângulos); `tests/tess-test.js` (plano 20 × 0,05 × 20 + espessura fixa em qualquer tamanho) e `tests/browser-test.js` (`[1]` plano inicial 40 × 0,05 × 40 e `[1e]` escala 40 → 80 com espessura 0,1) atualizados; suíte completa passou (`stl`, `tess`, `model`, `csg`, `i18n` OK e browser **454 OK / 0 FAIL**, screenshots regenerados); `memory/dev.md` atualizado (recursos, tesselação, limitações, ADR 041 e histórico) |
 | 22/12/2026 | **Deploy 2.2 (plano inicial com escala 2 e espessura fixa de 0,05)**: versão **2.1 → 2.2** (regra +0.1) em `js/version.js` (`Dweb.VERSION`), `package.json` (`2.2.0`), `index.html` (`#splash-version`), fallbacks de `js/app.js`/`js/ui.js`, constante `VERSION` e rótulos/regexes do bloco `[1]` de `tests/browser-test.js` e docs; suíte completa passou (`npm test`, **0 FAIL**, **723 OK**, browser **454 OK**); publicação via **SFTP** (`paramiko`, credencial lida do `sitemanager.xml` do FileZilla apenas em memória, scripts e logs temporários removidos) em `base.pro.br:/var/www/html/3DWeb` (**25 arquivos** de runtime, `UPLOAD_OK count=25 size_mismatch=0 bytes=1353601`, `FILES_OK=true mismatches=0 missing=0 total=25` por SHA-256 local x remoto); produção conferida com cache-buster: **25/25 URLs de runtime HTTP 200** com SHA-256 igual ao local, splash **2.2**, `package.json` **2.2.0**, `Dweb.VERSION` **2.2**, fallbacks **2.2** em `js/app.js`/`js/ui.js`, `Primitives.PLANE_THICKNESS = 0.05` em `js/primitives.js` e `SEED_PLANE_SIZE = 40` em `js/app.js` |
+| 29/12/2026 | **Login com conta Google (portão de entrada) e versão 2.3**: novo `js/auth.js` (`Dweb.Auth` — `CLIENT_ID`/`HOSTED_DOMAIN`/`SESSION_DAYS`, `decodeJwtPayload`, `validateClaims`, `sessionFromClaims`, `isSessionValid`, `isConfigured`, `isSupported`, `isLocked`, `session`, `onChange`, `init`, `signOut`; GSI `accounts.google.com/gsi/client` carregado só em http(s) com Client ID real; sessão em `localStorage['dweb.auth.v1']`), overlay `#auth-overlay` (`#auth-slot`, `#auth-message`, `#btn-auth-retry`) e chip `#tb-user` (`#auth-user-avatar`, `#auth-user-name`, `#btn-auth-signout`) em `index.html`/`css/style.css` (`z-index: 90`), guarda em `js/app.js` (`Auth.init()` no boot, `Auth.isLocked()` em atalhos, arraste de arquivos, módulo 2D e chip/observador), textos pt → en em `js/i18n.js`, novo `tests/auth-test.js` (33 OK) e bloco `[1t]` no `tests/browser-test.js` (portão desligado em `file://`, sem script do Google); versão **2.2 → 2.3** em `js/version.js`, `package.json` (`2.3.0`), `index.html`, fallbacks de `js/app.js`/`js/ui.js` e `VERSION`/rótulos do bloco `[1]` do teste de navegador; suíte completa passou (`npm test`, **0 FAIL**, **761 OK** — 302 Node + 459 navegador). Commit `e0a6f10` |
+| 29/12/2026 | **Deploy 2.3 (login com conta Google como portão de entrada)**: versão **2.3** (já bumpada no commit `e0a6f10`) publicada via **SFTP** (`paramiko`, credencial lida do `sitemanager.xml` do FileZilla apenas em memória, scripts temporários removidos) em `base.pro.br:/var/www/html/3DWeb` — **26 arquivos** de runtime (os 25 da 2.2 mais `js/auth.js`), `UPLOAD_OK count=26 size_mismatch=0 bytes=1379012`, `FILES_OK=true mismatches=0 missing=0 total=26` por SHA-256 local x remoto; produção conferida com cache-buster: **26/26 URLs de runtime HTTP 200** com SHA-256 igual ao local, `package.json` **2.3.0**, `Dweb.VERSION` **2.3**, `#splash-version` **2.3**, `js/auth.js` servido com `Dweb.Auth`; conferência num **Edge headless** em `https://base.pro.br/3DWeb/`: `Dweb.VERSION` **2.3**, splash **2.3** (fechou sozinha), `Dweb.Auth` carregado com `isConfigured()=false` (Client ID de exemplo) → **`Auth.isLocked()=false`**, `#auth-overlay`/`#tb-user` escondidos (`z-index: 90`), **nenhum** script do Google (`#gsi-client` ausente), plano de exemplo `Plano01` (48 triângulos), idioma `pt-BR` e console sem erros/avisos. O deploy sobe com o **login desligado**: falta colar o Client ID real em `js/auth.js` e republicar. Observação: o servidor guarda uma cópia antiga de `tests/`, `memory/`, `.gitignore` e `tests/out/*.png` (**32 arquivos** fora do runtime, herdados de envios anteriores; não foram tocados) |
 
 
 
