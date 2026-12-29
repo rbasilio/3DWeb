@@ -24,7 +24,7 @@ Atualizar a cada mudança relevante de arquitetura, comando ou convenção.
      **Criar** e **Modificar**), **Luzes** e **Câmeras**;
   7. criar **câmeras** (como as luzes), editar **posição** e **ponto visto (alvo)**
      e **substituir uma das quatro vistas pela vista da câmera**.
-- **Estado atual:** funcional (v2.3) — 4 vistas, STL ASCII/binário, importação
+- **Estado atual:** funcional (v2.4) — 4 vistas, STL ASCII/binário, importação
   de modelos **3DS (3D Studio), OBJ e 3MF**, **exportação 3MF com materiais**
   (cor + nome por sólido em `<basematerials>`) e **exportação 3DS com materiais,
   luzes spot/omni e câmeras**, edição básica, painel de aparência persistido,
@@ -33,12 +33,13 @@ Atualizar a cada mudança relevante de arquitetura, comando ou convenção.
   de 10 sólidos com **cilindro** e **toro**, **subtração booleana de sólidos**
   (`A − B` por BSP, primeiro sólido selecionado menos o segundo), **idioma da
   interface em pt-BR ou inglês** (`js/i18n.js` + seletor `#sel-language`) e
-  **login com conta Google** como portão de entrada (`js/auth.js`, ativo só em
-  http(s) com Client ID configurado; em `file://` o app abre direto).
-- **Versão:** atual **2.3** — fonte única em `Dweb.VERSION` (`js/version.js`),
-  espelhada em `package.json` (`2.3.0`) e exibida na splash de abertura e no
+  **login com conta Google** como portão de entrada, **ativo em produção**
+  (`js/auth.js` com o Client ID do Google Cloud preenchido: em http(s) o overlay
+  `#auth-overlay` só sai depois do login; em `file://` o app abre direto).
+- **Versão:** atual **2.4** — fonte única em `Dweb.VERSION` (`js/version.js`),
+  espelhada em `package.json` (`2.4.0`) e exibida na splash de abertura e no
   menu *Sobre*. **Regra de deploy:** a cada novo deploy somar **+0.1**
-  (2.0 → 2.1 → 2.2 → 2.3 …).
+  (2.0 → 2.1 → 2.2 → 2.3 → 2.4 …).
 - **Nome:** **3Dweb** (grafia exata; nunca `#Dweb`). Identificadores internos mantêm
   o prefixo `Dweb` por compatibilidade: namespace global `Dweb` (`Dweb.Store`,
   `Dweb.UI`, ...) e a chave de persistência `dweb.settings.v1`.
@@ -57,8 +58,9 @@ Atualizar a cada mudança relevante de arquitetura, comando ou convenção.
   (`1bf0cb6`), **v2.1** — sub-sanfona do Modificar + idioma da interface
   (`92f4fec`), registro do deploy 2.1 (`2132e13`), **v2.2** — plano inicial com
   escala 2 e espessura fixa de 0,05 (`579bf05`), registro do commit 2.2
-  (`132abf7`) e **v2.3** — login com conta Google como portão de entrada
-  (`e0a6f10`).
+  (`132abf7`), **v2.3** — login com conta Google como portão de entrada
+  (`e0a6f10`) e **v2.4** — login ativado com o Client ID de produção
+  (`bcabb8b`).
 
 ---
 
@@ -97,7 +99,7 @@ Requisito: navegador atual com **WebGL** (Chromium/Edge/Firefox).
 | 4 vistas num único canvas (3 ortográficas + 1 perspectiva) | `js/viewport.js`, `js/app.js` |
 | **Splash de abertura** com o nome **3Dweb** e a **versão** (fecha sozinha em ~1,6 s ou ao primeiro clique/tecla) | `index.html`, `css/style.css`, `js/app.js`, `js/version.js` |
 | **Versão única** (`Dweb.VERSION`) na splash, no menu *Sobre* e no `package.json`; regra de deploy **+0.1** | `js/version.js`, `js/ui.js`, `package.json` |
-| **Login com conta Google (portão de entrada)**: overlay `#auth-overlay` cobre a interface e `Auth.isLocked()` bloqueia atalhos, arraste de arquivos e o módulo 2D enquanto não houver sessão válida em `localStorage['dweb.auth.v1']`; o botão do Google (Google Identity Services) só é carregado em **http(s)** com `Auth.CLIENT_ID` preenchido — em `file://` ou com o Client ID de exemplo o app abre direto. Na topbar, chip `#tb-user` (foto/nome) e botão **Sair** | `js/auth.js`, `js/app.js`, `js/i18n.js`, `index.html`, `css/style.css` |
+| **Login com conta Google (portão de entrada)**: overlay `#auth-overlay` cobre a interface e `Auth.isLocked()` bloqueia atalhos, arraste de arquivos e o módulo 2D enquanto não houver sessão válida em `localStorage['dweb.auth.v1']`; o botão do Google (Google Identity Services) só é carregado em **http(s)** com `Auth.CLIENT_ID` preenchido — em `file://` ou com o Client ID de exemplo o app abre direto; **em produção o Client ID está preenchido e o portão está ligado** (v2.4). Na topbar, chip `#tb-user` (foto/nome) e botão **Sair** | `js/auth.js`, `js/app.js`, `js/i18n.js`, `index.html`, `css/style.css` |
 | **Módulo 2D**: overlay de desenho (reta, quadrado, círculo, arco, mover forma, mover vértice, apagar segmento) aberto pelo menu → **Extrudar** gera o sólido 3D (prisma fechado ou parede fina para segmento aberto) | `js/draw2d.js`, `js/app.js`, `index.html`, `css/style.css` |
 | Importar STL **binário e ASCII** (item **Abrir STL** no menu e drag & drop) | `js/stl-io.js`, `js/app.js` |
 | **Importar 3DS / OBJ / 3MF**: itens no topo do menu principal — **Abrir STL** (`#btn-open`), **Carregar 3MF** (`#btn-load-3mf`, seletor dedicado `#three-mf-input`, `accept=".3mf"`) e **Importar 3DS / OBJ / 3MF…** (`#model-input`, `accept=".3ds,.obj,.3mf"`); os botões de arquivo saíram da topbar. Lê `.3ds` binário (Z-up → Y-up), `.obj` texto e `.3mf` (ZIP + XML núcleo, transforms/componentes, Z-up → Y-up, unidade em mm, `<basematerials>`/`pid`/`pindex`, **convertido antes para STL binário** por `ModelIO.convert3MFToSTL` e carregado pelo `STLIO`); `ModelIO.load3MF` força o parser 3MF e `App.load3MF` carrega um ou mais arquivos 3MF (um sólido por item de build, cor/material restaurados, um passo de undo, seleção/enquadramento/status); `App.loadFiles` escolhe o parser pela extensão (o drag & drop também aceita) e a tesselação fica travada | `js/model-io.js`, `js/app.js`, `js/ui.js`, `index.html` |
@@ -1126,6 +1128,13 @@ da fusão.
   **desligado**), `Auth.HOSTED_DOMAIN` (opcional: ex. `base.pro.br` restringe a
   contas do domínio) e `Auth.SESSION_DAYS` (validade da sessão local, padrão
   **7** dias).
+- **Em produção (desde o deploy 2.4):** `Auth.CLIENT_ID =
+  '855448806548-ulq9lngnlrffeciac3panjb87ot0rr7e.apps.googleusercontent.com'`
+  (origem `https://base.pro.br` autorizada no Google Cloud), `HOSTED_DOMAIN`
+  vazio (qualquer conta Google entra) e `SESSION_DAYS = 7` — ou seja, o portão
+  está **ligado** no site publicado. Para desligar sem mexer no código, basta
+  voltar `Auth.CLIENT_ID` ao texto de exemplo (em `file://` o login nunca se
+  aplica, então desenvolvimento e testes seguem abrindo direto).
 - **Quando o portão vale** (`Auth.isConfigured`/`Auth.isSupported`/`Auth.isLocked`):
   - `isConfigured()` — há um Client ID de verdade terminando em
     `.apps.googleusercontent.com`;
@@ -1727,8 +1736,9 @@ target `page` aparecer (preferindo `about:blank`) e fecha o navegador via CDP
 - [ ] União e intersecção booleanas (a subtração `A − B` já existe; reutilizar o `Dweb.CSG`)
 - [ ] Salvar/abrir cena completa (`.dweb` JSON com sólidos + aparência)
 - [ ] Exportação com escala/unidade (mm/cm/in)
-- [ ] Colar o `Auth.CLIENT_ID` real (Google Cloud, origem `https://base.pro.br` autorizada) em `js/auth.js` e republicar — o deploy 2.3 já está no ar, mas com o login **desligado**
-- [ ] Testar o fluxo real de login Google no site publicado (botão GSI, popup, recusa por domínio, sair, sessão de 7 dias) e validar o ID token no servidor
+- [x] Colar o `Auth.CLIENT_ID` real (Google Cloud, origem `https://base.pro.br` autorizada) em `js/auth.js` e republicar — feito no deploy 2.4: botão do Google renderizado e popup do Google abrindo `base.pro.br` em 29/12/2026
+- [ ] Testar o fluxo real de login Google no site publicado com uma conta Google (concluir o login no popup, chip do usuário, **Sair**, sessão de 7 dias) e validar o ID token no servidor — hoje a validação é só no cliente (assinatura não conferida)
+- [ ] Definir se o acesso fica aberto a qualquer conta Google (`HOSTED_DOMAIN` vazio) ou só ao domínio `base.pro.br`
 - [ ] Testes em Firefox (Playwright) e checagem de acessibilidade
 - [x] Inicializar repositório git (22/12/2026, branch `main`, autor configurado; falta definir o remote)
 
@@ -1804,6 +1814,8 @@ target `page` aparecer (preferindo `about:blank`) e fecha o navegador via CDP
 | 22/12/2026 | **Deploy 2.2 (plano inicial com escala 2 e espessura fixa de 0,05)**: versão **2.1 → 2.2** (regra +0.1) em `js/version.js` (`Dweb.VERSION`), `package.json` (`2.2.0`), `index.html` (`#splash-version`), fallbacks de `js/app.js`/`js/ui.js`, constante `VERSION` e rótulos/regexes do bloco `[1]` de `tests/browser-test.js` e docs; suíte completa passou (`npm test`, **0 FAIL**, **723 OK**, browser **454 OK**); publicação via **SFTP** (`paramiko`, credencial lida do `sitemanager.xml` do FileZilla apenas em memória, scripts e logs temporários removidos) em `base.pro.br:/var/www/html/3DWeb` (**25 arquivos** de runtime, `UPLOAD_OK count=25 size_mismatch=0 bytes=1353601`, `FILES_OK=true mismatches=0 missing=0 total=25` por SHA-256 local x remoto); produção conferida com cache-buster: **25/25 URLs de runtime HTTP 200** com SHA-256 igual ao local, splash **2.2**, `package.json` **2.2.0**, `Dweb.VERSION` **2.2**, fallbacks **2.2** em `js/app.js`/`js/ui.js`, `Primitives.PLANE_THICKNESS = 0.05` em `js/primitives.js` e `SEED_PLANE_SIZE = 40` em `js/app.js` |
 | 29/12/2026 | **Login com conta Google (portão de entrada) e versão 2.3**: novo `js/auth.js` (`Dweb.Auth` — `CLIENT_ID`/`HOSTED_DOMAIN`/`SESSION_DAYS`, `decodeJwtPayload`, `validateClaims`, `sessionFromClaims`, `isSessionValid`, `isConfigured`, `isSupported`, `isLocked`, `session`, `onChange`, `init`, `signOut`; GSI `accounts.google.com/gsi/client` carregado só em http(s) com Client ID real; sessão em `localStorage['dweb.auth.v1']`), overlay `#auth-overlay` (`#auth-slot`, `#auth-message`, `#btn-auth-retry`) e chip `#tb-user` (`#auth-user-avatar`, `#auth-user-name`, `#btn-auth-signout`) em `index.html`/`css/style.css` (`z-index: 90`), guarda em `js/app.js` (`Auth.init()` no boot, `Auth.isLocked()` em atalhos, arraste de arquivos, módulo 2D e chip/observador), textos pt → en em `js/i18n.js`, novo `tests/auth-test.js` (33 OK) e bloco `[1t]` no `tests/browser-test.js` (portão desligado em `file://`, sem script do Google); versão **2.2 → 2.3** em `js/version.js`, `package.json` (`2.3.0`), `index.html`, fallbacks de `js/app.js`/`js/ui.js` e `VERSION`/rótulos do bloco `[1]` do teste de navegador; suíte completa passou (`npm test`, **0 FAIL**, **761 OK** — 302 Node + 459 navegador). Commit `e0a6f10` |
 | 29/12/2026 | **Deploy 2.3 (login com conta Google como portão de entrada)**: versão **2.3** (já bumpada no commit `e0a6f10`) publicada via **SFTP** (`paramiko`, credencial lida do `sitemanager.xml` do FileZilla apenas em memória, scripts temporários removidos) em `base.pro.br:/var/www/html/3DWeb` — **26 arquivos** de runtime (os 25 da 2.2 mais `js/auth.js`), `UPLOAD_OK count=26 size_mismatch=0 bytes=1379012`, `FILES_OK=true mismatches=0 missing=0 total=26` por SHA-256 local x remoto; produção conferida com cache-buster: **26/26 URLs de runtime HTTP 200** com SHA-256 igual ao local, `package.json` **2.3.0**, `Dweb.VERSION` **2.3**, `#splash-version` **2.3**, `js/auth.js` servido com `Dweb.Auth`; conferência num **Edge headless** em `https://base.pro.br/3DWeb/`: `Dweb.VERSION` **2.3**, splash **2.3** (fechou sozinha), `Dweb.Auth` carregado com `isConfigured()=false` (Client ID de exemplo) → **`Auth.isLocked()=false`**, `#auth-overlay`/`#tb-user` escondidos (`z-index: 90`), **nenhum** script do Google (`#gsi-client` ausente), plano de exemplo `Plano01` (48 triângulos), idioma `pt-BR` e console sem erros/avisos. O deploy sobe com o **login desligado**: falta colar o Client ID real em `js/auth.js` e republicar. Observação: o servidor guarda uma cópia antiga de `tests/`, `memory/`, `.gitignore` e `tests/out/*.png` (**32 arquivos** fora do runtime, herdados de envios anteriores; não foram tocados) |
+| 29/12/2026 | **Login Google ativado com o Client ID de produção, versão 2.4**: `Auth.CLIENT_ID` em `js/auth.js` recebeu o Client ID real do Google Cloud (`855448806548-…apps.googleusercontent.com`, origem `https://base.pro.br`), então em http(s) o portão passa a **bloquear o editor** até haver sessão válida; `Auth.HOSTED_DOMAIN` segue vazio (qualquer conta Google) e `Auth.SESSION_DAYS` = 7. Testes deixaram de depender do texto de exemplo: `tests/auth-test.js` aceita Client ID real **ou** o texto de exemplo (`js/auth.js traz um Client ID do Google Cloud ou o texto de exemplo`, `com o texto de exemplo o login fica desligado` — 35 OK) e o bloco `[1t]` do `tests/browser-test.js` virou **"Client ID configurado, mas portão fora de http(s)"** (`configured === true`, `supported === false`, `locked === false`, sem script do Google em `file://`); versão **2.3 → 2.4** em `js/version.js`, `package.json` (`2.4.0`), `index.html` (`#splash-version`), fallbacks de `js/app.js`/`js/ui.js` e constante/rótulos do bloco `[1]` do browser-test; suíte completa passou (**763 OK / 0 FAIL** — 304 Node [stl 26, tess 104, model 83, csg 27, i18n 29, auth 35] + 459 navegador); docs (estado, versão, seção do login, pendências) e commit `bcabb8b` (deploy 2.4 na linha seguinte) |
+| 29/12/2026 | **Deploy 2.4 (login Google ligado em produção)**: publicação via **SFTP** (`paramiko`, credencial lida do `sitemanager.xml` do FileZilla apenas em memória, scripts temporários e `__pycache__` removidos) em `base.pro.br:/var/www/html/3DWeb` — **26 arquivos** de runtime, `UPLOAD_OK count=26 size_mismatch=0 bytes=1379034`, `FILES_OK=true mismatches=0 missing=0 total=26` por SHA-256 local x remoto (os mesmos 32 arquivos antigos fora do runtime — `tests/`, `memory/`, `.gitignore`, `tests/out/*.png` — seguem no servidor, intactos); produção conferida com cache-buster: **26/26 URLs de runtime HTTP 200** com SHA-256 igual ao local, `package.json` **2.4.0**, `Dweb.VERSION` **2.4**, `#splash-version` **2.4**, fallbacks **2.4** em `js/app.js`/`js/ui.js`; **Edge headless** em `https://base.pro.br/3DWeb/`: `Dweb.VERSION` **2.4**, splash **2.4** (fechou sozinha), `Auth.isConfigured()` **true**, `Auth.isSupported()` **true**, **`Auth.isLocked()` true**, `#auth-overlay` visível e no topo (cartão *Entre para usar o 3Dweb*), chip `#tb-user` escondido, script `#gsi-client` carregado, `google.accounts.id` disponível e botão do Google renderizado (300 × 44 em `#auth-slot`), console sem erros/avisos; **clique no botão abriu o popup real do Google** (`accounts.google.com`, `client_id=855448806548-…`, `origin=https://base.pro.br`) com a tela *Fazer login — Prosseguir para base.pro.br*, ou seja, **a origem está autorizada** (sem `origin_mismatch`) — só falta concluir o login com uma conta de verdade |
 
 
 
